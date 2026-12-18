@@ -373,25 +373,23 @@ List cpp_cell_dist(NumericVector cx, NumericVector cy, NumericVector count, Inte
   return List::create(_["mean"] = mean, _["min"] = mn);
 }
 
-// Mean of x[0..n-1] as stats::cov() takes it: a long double sum, one
-// correction pass, stored as a double.
+// Mean of x[0..n-1] as stats::cov() takes it: a sum in the accumulator type
+// Acc, one correction pass, stored as a double.
+template <typename Acc>
 static double cov_mean(const double* x, R_xlen_t n) {
-  long double s = 0;
+  Acc s = 0;
   for (R_xlen_t i = 0; i < n; ++i) s += x[i];
-  long double m = s / n;
+  Acc m = s / n;
   if (R_FINITE(static_cast<double>(m))) {
-    long double t = 0;
+    Acc t = 0;
     for (R_xlen_t i = 0; i < n; ++i) t += x[i] - m;
     m += t / n;
   }
   return static_cast<double>(m);
 }
 
-// Lagged covariances of the dataset rounding test: for k = 1..max_lag, the
-// covariance of f without its first k values and f without its last k
-// values, as stats::cov() computes it.
-// [[Rcpp::export]]
-NumericVector cpp_lag_cov(NumericVector f, int max_lag) {
+template <typename Acc>
+static NumericVector lag_cov_impl(const NumericVector& f, int max_lag) {
   const R_xlen_t n = f.size();
   NumericVector out(max_lag);
   const double* x = f.begin();
@@ -399,12 +397,22 @@ NumericVector cpp_lag_cov(NumericVector f, int max_lag) {
     const R_xlen_t m = n - k;
     const double* a = x + k;
     const double* b = x;
-    const long double ma = cov_mean(a, m), mb = cov_mean(b, m);  // promoted as in cov.c
-    long double s = 0;
+    const Acc ma = cov_mean<Acc>(a, m), mb = cov_mean<Acc>(b, m);  // promoted as in cov.c
+    Acc s = 0;
     for (R_xlen_t i = 0; i < m; ++i) s += (a[i] - ma) * (b[i] - mb);
     out[k - 1] = m > 1 ? static_cast<double>(s / (m - 1)) : NA_REAL;
   }
   return out;
+}
+
+// Lagged covariances of the dataset rounding test: for k = 1..max_lag, the
+// covariance of f without its first k values and f without its last k
+// values, as stats::cov() computes it. stats::cov() accumulates in long
+// double, or in double when R is built without long double; long_double
+// selects the matching arithmetic.
+// [[Rcpp::export]]
+NumericVector cpp_lag_cov(NumericVector f, int max_lag, bool long_double) {
+  return long_double ? lag_cov_impl<long double>(f, max_lag) : lag_cov_impl<double>(f, max_lag);
 }
 
 // Type-7 quantile of sorted values, in the arithmetic of stats::quantile().

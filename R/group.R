@@ -252,6 +252,11 @@ bin_counts <- function(v, breaks) {
   tabulate(idx[idx >= 1 & idx < nb], nb - 1)
 }
 
+# Lagged covariances of f in the arithmetic of stats::cov() on this build of R:
+# .Machine$sizeof.longdouble is 0 where R is built without long double, and 8
+# where long double is double.
+lag_cov <- function(f, max_lag) cpp_lag_cov(as.numeric(f), max_lag, .Machine$sizeof.longdouble > 8L)
+
 # Periodicity of one axis from its histogram counts f and bin midpoints:
 # TRUE when the autocorrelation shows regularly spaced outliers (a grid).
 axis_periodic <- function(f, mids, s) {
@@ -259,7 +264,7 @@ axis_periodic <- function(f, mids, s) {
   if (mr < 12) return(FALSE)
   g0 <- stats::var(f[1:mr])
   if (!is.finite(g0) || g0 == 0) return(FALSE)
-  gam <- cpp_lag_cov(as.numeric(f), mr) / g0
+  gam <- lag_cov(f, mr) / g0
   tot <- cpp_window_outlier_counts(gam, 10L, s$T1)
   # Positions as CoordinateCleaner reads them back from table labels: 15 significant digits.
   outl <- as.numeric(as.character(mids[1:mr][tot >= 6]))

@@ -292,14 +292,15 @@ BEGIN_RCPP
 END_RCPP
 }
 // cpp_lag_cov
-NumericVector cpp_lag_cov(NumericVector f, int max_lag);
-RcppExport SEXP _OccurrenceCleaner_cpp_lag_cov(SEXP fSEXP, SEXP max_lagSEXP) {
+NumericVector cpp_lag_cov(NumericVector f, int max_lag, bool long_double);
+RcppExport SEXP _OccurrenceCleaner_cpp_lag_cov(SEXP fSEXP, SEXP max_lagSEXP, SEXP long_doubleSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< NumericVector >::type f(fSEXP);
     Rcpp::traits::input_parameter< int >::type max_lag(max_lagSEXP);
-    rcpp_result_gen = Rcpp::wrap(cpp_lag_cov(f, max_lag));
+    Rcpp::traits::input_parameter< bool >::type long_double(long_doubleSEXP);
+    rcpp_result_gen = Rcpp::wrap(cpp_lag_cov(f, max_lag, long_double));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -354,7 +355,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_OccurrenceCleaner_cpp_seen_mark", (DL_FUNC) &_OccurrenceCleaner_cpp_seen_mark, 5},
     {"_OccurrenceCleaner_cpp_outlier_dist", (DL_FUNC) &_OccurrenceCleaner_cpp_outlier_dist, 5},
     {"_OccurrenceCleaner_cpp_cell_dist", (DL_FUNC) &_OccurrenceCleaner_cpp_cell_dist, 7},
-    {"_OccurrenceCleaner_cpp_lag_cov", (DL_FUNC) &_OccurrenceCleaner_cpp_lag_cov, 2},
+    {"_OccurrenceCleaner_cpp_lag_cov", (DL_FUNC) &_OccurrenceCleaner_cpp_lag_cov, 3},
     {"_OccurrenceCleaner_cpp_window_outlier_counts", (DL_FUNC) &_OccurrenceCleaner_cpp_window_outlier_counts, 3},
     {"_OccurrenceCleaner_cpp_spatiotemporal_mean", (DL_FUNC) &_OccurrenceCleaner_cpp_spatiotemporal_mean, 4},
     {NULL, NULL, 0}

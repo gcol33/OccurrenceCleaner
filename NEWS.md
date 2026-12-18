@@ -1,3 +1,8 @@
+# OccurrenceCleaner 0.4.0
+
+* The dataset rounding test computes its lagged covariances in the same arithmetic as `stats::cov()` on every build of R: in long double, or in double where R was configured without long double. On such a build the two differed in the last digits.
+* The reference in the package description has the form `authors (year) <doi:...>`.
+
 # OccurrenceCleaner 0.3.0
 
 * The institution test uses 24,365 points: CoordinateCleaner's 9,773 and 14,592 confirmed points from other sources. A named sub-unit on its parent institution's grounds counts as an institution site when the relationship and location are confirmed. The final review confirms 18 parent-site candidates and 3 generic names tied to specific places; Bongil Bongil Garden's match to the national park is rejected. All 10,210 unconfirmed points are excluded because the Google Maps, OpenStreetMap, imagery and nearby-feature reviews found no accepted independent confirmation.

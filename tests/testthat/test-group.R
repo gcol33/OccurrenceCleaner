@@ -154,7 +154,7 @@ test_that("rounding kernels equal stats::cov and the windowed quantile fence", {
   f <- c(rpois(400, 3), rep(c(0L, 0L, 9L), 300))
   mr <- round(length(f) * 0.9)
   gam <- vapply(seq_len(mr), function(k) stats::cov(f[-(1:k)], f[-((length(f) - k + 1):length(f))]), 0)
-  expect_identical(OccurrenceCleaner:::cpp_lag_cov(as.numeric(f), mr), gam)
+  expect_identical(OccurrenceCleaner:::lag_cov(f, mr), gam)
   gam <- gam / stats::var(f[1:mr])
   hits <- numeric(0); at <- integer(0)
   for (k in seq_len(mr - 10)) {
@@ -164,6 +164,19 @@ test_that("rounding kernels equal stats::cov and the windowed quantile fence", {
   }
   expect_identical(OccurrenceCleaner:::cpp_window_outlier_counts(gam, 10L, 3),
                    as.integer(tapply(hits, at, sum)))
+})
+
+test_that("the lagged covariance without long double accumulates in double", {
+  set.seed(7)
+  f <- rpois(60, 3) + 0.1
+  add <- function(v) Reduce(`+`, v, 0)
+  mean2 <- function(v) {
+    m <- add(v) / length(v)
+    m + add(v - m) / length(v)
+  }
+  cov2 <- function(a, b) add((a - mean2(a)) * (b - mean2(b))) / (length(a) - 1)
+  want <- vapply(1:50, function(k) cov2(f[-(1:k)], f[seq_len(length(f) - k)]), 0)
+  expect_identical(OccurrenceCleaner:::cpp_lag_cov(f, 50L, FALSE), want)
 })
 
 test_that("small datasets and records without a dataset are not flagged", {

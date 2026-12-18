@@ -89,8 +89,8 @@ cpp_cell_dist <- function(cx, cy, count, start, weighted, same_km, n_threads = 1
     .Call(`_OccurrenceCleaner_cpp_cell_dist`, cx, cy, count, start, weighted, same_km, n_threads)
 }
 
-cpp_lag_cov <- function(f, max_lag) {
-    .Call(`_OccurrenceCleaner_cpp_lag_cov`, f, max_lag)
+cpp_lag_cov <- function(f, max_lag, long_double) {
+    .Call(`_OccurrenceCleaner_cpp_lag_cov`, f, max_lag, long_double)
 }
 
 cpp_window_outlier_counts <- function(gam, win, t1) {
