@@ -1,6 +1,18 @@
 # Changelog
 
+## OccurrenceCleaner 0.4.0
+
+- The dataset rounding test computes its lagged covariances in the same
+  arithmetic as [`stats::cov()`](https://rdrr.io/r/stats/cor.html) on
+  every build of R: in long double, or in double where R was configured
+  without long double. On such a build the two differed in the last
+  digits.
+- The reference in the package description has the form
+  `authors (year) <doi:...>`.
+
 ## OccurrenceCleaner 0.3.0
+
+CRAN release: 2026-12-17
 
 - The institution test uses 24,365 points: CoordinateCleaner’s 9,773 and
   14,592 confirmed points from other sources. A named sub-unit on its
@@ -12,10 +24,13 @@
   OpenStreetMap, imagery and nearby-feature reviews found no accepted
   independent confirmation.
 - The default land layer is Natural Earth 1:10 million, an addition for
-  coastal and island records. In the 12,439,653-record, 25-species
-  comparison it flags 329,317 records as at sea; the 1:110 million layer
-  flags 574,465. `reference = "CoordinateCleaner"` defaults to 1:110
-  million, matching
+  coastal and island records. It is bundled with the 1:50 million and
+  1:110 million layers, so flagging needs no download and writes no
+  cache; `download_reference()` is removed. Polygon coordinates are
+  stored as successive differences, which the package restores exactly
+  on first use. In the 12,439,653-record, 25-species comparison it flags
+  329,317 records as at sea; the 1:110 million layer flags 574,465.
+  `reference = "CoordinateCleaner"` defaults to 1:110 million, matching
   [`cc_sea()`](https://ropensci.github.io/CoordinateCleaner/reference/cc_sea.html).
   An explicit `land_scale` selects either reference’s layer. Natural
   Earth’s fictitious Null Island at the origin is flagged by `zero`.
@@ -29,6 +44,10 @@
   explicitly.
 - Reference-data builds reuse a complete set of cached OpenStreetMap
   child tiles when their parent tile is absent.
+- Under R CMD check with `_R_CHECK_LIMIT_CORES_` set, `n_threads` is
+  limited to two threads.
+- `inst/COPYRIGHTS` lists the third-party sources of the bundled
+  reference data and their licences or terms.
 
 ## OccurrenceCleaner 0.2.4
 
@@ -343,7 +362,7 @@ Initial release.
   draw on), each pinned by version and SHA-256 in
   [`reference_info()`](https://gillescolling.com/OccurrenceCleaner/reference/reference_info.md);
   the 1:10 million land layer is fetched on demand by
-  [`download_reference()`](https://gillescolling.com/OccurrenceCleaner/reference/download_reference.md).
+  `download_reference()`.
 - The Artificial Hotspot Occurrence Inventory (Park et al. 2023) is
   built from its Dryad deposit (CC0) for the `aohi` test and returned by
   `reference_points("aohi")`.

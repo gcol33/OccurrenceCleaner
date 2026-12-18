@@ -82,9 +82,8 @@ flag_occurrences(
   Natural Earth scale of the land layer for `sea` and the habitat tests:
   10, 50, or 110. `NULL` selects 10 for the package's own reference and
   110 for `reference = "CoordinateCleaner"`, matching `cc_sea()`. Its
-  `clean_coordinates()` uses `seas_scale = 50`. The 1:10 million layer
-  is downloaded on first use; see
-  [`download_reference()`](https://gillescolling.com/OccurrenceCleaner/reference/download_reference.md).
+  `clean_coordinates()` uses `seas_scale = 50`. All three layers are
+  bundled with the package.
 
 - buffers:
 

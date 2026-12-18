@@ -66,7 +66,8 @@ and licence.
   Nonmarine Genera*, available from [irmng.org](https://www.irmng.org)
   at VLIZ.
 
-- The layer name `aohi` follows CoordinateCleaner’s
+- The layer name `aohi` follows
+  [CoordinateCleaner](https://ropensci.github.io/CoordinateCleaner/)’s
   [`cc_aohi()`](https://ropensci.github.io/CoordinateCleaner/reference/cc_aohi.html).
   The inventory itself uses the abbreviation AHOI.
 
@@ -548,9 +549,10 @@ matching
 [`cc_sea()`](https://ropensci.github.io/CoordinateCleaner/reference/cc_sea.html);
 `land_scale = 50` matches the layer of
 [`clean_coordinates()`](https://ropensci.github.io/CoordinateCleaner/reference/clean_coordinates.html).
-An explicit `land_scale` overrides either default. The 1:10 million
-layer is downloaded on first use and cached. It includes Natural Earth’s
-fictitious Null Island at (0, 0); the `zero` test flags that location.
+An explicit `land_scale` overrides either default. All three layers are
+bundled with the package. The 1:10 million layer includes Natural
+Earth’s fictitious Null Island at (0, 0); the `zero` test flags that
+location.
 
 The coarse 1:110 million layer smooths the coast and drops small
 islands; the 1:50 million layer follows the coast more closely. A grid
@@ -602,16 +604,8 @@ in a tally. The 1:10 million layer is the most detailed of the three:
 
 ``` r
 
-download_reference("land_10")
 f <- flag_occurrences(x, tests = "sea", land_scale = 10)
 ```
-
-The download is checked against the SHA-256 in
-[`reference_info()`](https://gillescolling.com/OccurrenceCleaner/reference/reference_info.md)
-and refused if Natural Earth has published a different file under the
-same name. The converted layer is stored in
-`tools::R_user_dir("OccurrenceCleaner", "cache")`, so it is downloaded
-once per machine.
 
 ## Buffers
 
@@ -645,7 +639,7 @@ snapshot date or page revision:
 
 f <- flag_occurrences(x, tests = c("capital", "sea"), land_scale = 50)
 f
-#> <occ_flags> 2 records, 2 tests, reference OccurrenceCleaner 0.3.0, land 50
+#> <occ_flags> 2 records, 2 tests, reference OccurrenceCleaner 0.4.0, land 50
 #>   species decimalLongitude decimalLatitude flags flagged_by
 #> 1       a            16.37           48.21     8    capital
 #> 2       a            16.45           48.21     8    capital
@@ -656,7 +650,7 @@ attr(f, "occ_layout_version")
 ``` r
 
 flag_reference(f)
-#> [1] "OccurrenceCleaner 0.3.0 (land 50; land_110 4.1.0, land_50 4.1.0, land_10 5.1.1, countries_50 5.1.1, urban_50 4.1.0, places_10 5.1.2, admin0_10 5.1.1, admin1_10 5.1.1, factbook factbook.json 144d6977b2b01ac1cbd220de754c0a005616760b, world_borders 0.3 (2008-07-30), geolocate 2026-10-11, institutions 2026-10-09, institutions_wikidata 2026-10-10, institutions_wikipedia en revision 1376233148; de revision 267938927; fr revision 240149609; nl revision 69876533; pt revision 71307420; ar revision 76691072; eo revision 9165115, institutions_geonames 2026-10-10, institutions_bgci 2026-10-10, institutions_index_herbariorum 2026-10-13, institutions_gbif_registry 2026-10-13, institutions_coordinatecleaner_list 3.0.1, institutions_openstreetmap 2026-10-13, institutions_status 2026-11-17, aohi 2022-10-10, habitat 2026-10-06)"
+#> [1] "OccurrenceCleaner 0.4.0 (land 50; land_110 4.1.0, land_50 4.1.0, land_10 5.1.1, countries_50 5.1.1, urban_50 4.1.0, places_10 5.1.2, admin0_10 5.1.1, admin1_10 5.1.1, factbook factbook.json 144d6977b2b01ac1cbd220de754c0a005616760b, world_borders 0.3 (2008-07-30), geolocate 2026-10-11, institutions 2026-10-09, institutions_wikidata 2026-10-10, institutions_wikipedia en revision 1376233148; de revision 267938927; fr revision 240149609; nl revision 69876533; pt revision 71307420; ar revision 76691072; eo revision 9165115, institutions_geonames 2026-10-10, institutions_bgci 2026-10-10, institutions_index_herbariorum 2026-10-13, institutions_gbif_registry 2026-10-13, institutions_coordinatecleaner_list 3.0.1, institutions_openstreetmap 2026-10-13, institutions_status 2026-11-17, aohi 2022-10-10, habitat 2026-10-06)"
 ```
 
 `reference = "CoordinateCleaner"` stamps the installed

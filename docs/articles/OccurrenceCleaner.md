@@ -71,14 +71,14 @@ runs the tests named in `tests`. The first three need no reference data:
 
 f <- flag_occurrences(x, tests = c("invalid", "zero", "duplicate"))
 f
-#> <occ_flags> 7 records, 3 tests, reference OccurrenceCleaner 0.3.0, land 10
+#> <occ_flags> 7 records, 3 tests, reference OccurrenceCleaner 0.4.0, land 10
 #>   id         species decimalLongitude decimalLatitude flags flagged_by
-#> 1  1   Quercus robur            14.05           47.85     0
+#> 1  1   Quercus robur            14.05           47.85     0           
 #> 2  2   Quercus robur             0.00            0.00     2       zero
-#> 3  3 Fagus sylvatica            16.37           48.21     0
+#> 3  3 Fagus sylvatica            16.37           48.21     0           
 #> 4  4 Fagus sylvatica            16.37           48.21  1024  duplicate
 #> 5  5     Pinus nigra           200.00           45.00     1    invalid
-#> 6  6     Pinus nigra           -30.00           40.00     0
+#> 6  6     Pinus nigra           -30.00           40.00     0           
 #> 7  7     Picea abies            13.06           47.08     0
 ```
 
@@ -156,7 +156,7 @@ lists those tests with the reason for each.
 
 f <- flag_occurrences(x)
 f
-#> <occ_flags> 7 records, 12 tests, reference OccurrenceCleaner 0.3.0, land 10
+#> <occ_flags> 7 records, 12 tests, reference OccurrenceCleaner 0.4.0, land 10
 #> # not run, missing input: countryCode, issue, basisOfRecord, establishmentMeans, min_ma, max_ma, datasetKey, range polygons, genus (18 tests); test_plan() lists them
 #>   id         species decimalLongitude decimalLatitude     flags
 #> 1  1   Quercus robur            14.05           47.85         0
@@ -167,7 +167,7 @@ f
 #> 6  6     Pinus nigra           -30.00           40.00       128
 #> 7  7     Picea abies            13.06           47.08         0
 #>                flagged_by
-#> 1
+#> 1                        
 #> 2         zero,equal,aohi
 #> 3           capital,urban
 #> 4 capital,urban,duplicate
@@ -270,7 +270,7 @@ default. With 200 m, the Vienna records pass it:
 
 f200 <- flag_occurrences(x, buffers = list(capital = 200))
 f200[3:4, ]
-#> <occ_flags> 2 records, 12 tests, reference OccurrenceCleaner 0.3.0, land 10
+#> <occ_flags> 2 records, 12 tests, reference OccurrenceCleaner 0.4.0, land 10
 #> # not run, missing input: countryCode, issue, basisOfRecord, establishmentMeans, min_ma, max_ma, datasetKey, range polygons, genus (18 tests); test_plan() lists them
 #>   id         species decimalLongitude decimalLatitude flags      flagged_by
 #> 1  3 Fagus sylvatica            16.37           48.21   256           urban
@@ -317,10 +317,10 @@ and these names change:
 
 cols <- occ_columns(lon = "lon", lat = "lat", species = "taxon")
 flag_occurrences(y, columns = cols)
-#> <occ_flags> 7 records, 12 tests, reference OccurrenceCleaner 0.3.0, land 10
+#> <occ_flags> 7 records, 12 tests, reference OccurrenceCleaner 0.4.0, land 10
 #> # not run, missing input: countryCode, issue, basisOfRecord, establishmentMeans, min_ma, max_ma, datasetKey, range polygons, genus (18 tests); test_plan() lists them
 #>             taxon    lon   lat     flags              flagged_by
-#> 1   Quercus robur  14.05 47.85         0
+#> 1   Quercus robur  14.05 47.85         0                        
 #> 2   Quercus robur   0.00  0.00 134217734         zero,equal,aohi
 #> 3 Fagus sylvatica  16.37 48.21       264           capital,urban
 #> 4 Fagus sylvatica  16.37 48.21      1288 capital,urban,duplicate
@@ -337,10 +337,10 @@ that column do not run. Here the species column is left out:
 
 cols_xy <- occ_columns(lon = "lon", lat = "lat")
 print(flag_occurrences(y, columns = cols_xy), n = 3)
-#> <occ_flags> 7 records, 10 tests, reference OccurrenceCleaner 0.3.0, land 10
+#> <occ_flags> 7 records, 10 tests, reference OccurrenceCleaner 0.4.0, land 10
 #> # not run, missing input: countryCode, species, issue, basisOfRecord, establishmentMeans, min_ma, max_ma, datasetKey, genus (20 tests); test_plan() lists them
 #>             taxon   lon   lat     flags      flagged_by
-#> 1   Quercus robur 14.05 47.85         0
+#> 1   Quercus robur 14.05 47.85         0                
 #> 2   Quercus robur  0.00  0.00 134217734 zero,equal,aohi
 #> 3 Fagus sylvatica 16.37 48.21       264   capital,urban
 #> # ... 4 more records; summary() for the share each test flags
@@ -446,11 +446,11 @@ out <- flag_occurrences(src, out = tempfile("flags"),
                         keep = "species", verbose = FALSE)
 out
 #> <occ_flagged> 7 records in 2 part(s)
-#>   out:       C:\Users\Gilles Colling\AppData\Local\Temp\RtmpY3tvJ0\flagsf6582fed4ae
+#>   out:       C:\Users\Gilles Colling\AppData\Local\Temp\RtmpkLakTh\flags112202d9e27f5
 #>   tests:     invalid, zero, equal, capital, centroid, institution, gbif_headquarters, sea, urban, duplicate, outlier, aohi
 #>   not run:   missing input: countryCode, issue, basisOfRecord, establishmentMeans, min_ma, max_ma, datasetKey, range polygons, genus (18 tests); test_plan() lists them
 #>   layout:    v4
-#>   reference: OccurrenceCleaner 0.3.0, land 10
+#>   reference: OccurrenceCleaner 0.4.0, land 10
 #>   keep:      species
 ```
 

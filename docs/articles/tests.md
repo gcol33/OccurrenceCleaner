@@ -230,10 +230,8 @@ data.frame(x[, 2:3],
 #> 3           -30.00           40.00    TRUE   TRUE
 ```
 
-The 1:10 million layer is downloaded once on first use
-([`download_reference()`](https://gillescolling.com/OccurrenceCleaner/reference/download_reference.md))
-and cached. The reference-data article measures how many coastal records
-change between scales.
+All three layers are bundled with the package. The reference-data
+article measures how many coastal records change between scales.
 
 ## Habitat at sea and on land
 

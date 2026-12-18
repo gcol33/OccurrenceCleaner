@@ -17,8 +17,8 @@
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><link href="extra.css" rel="stylesheet">
 <meta property="og:title" content="Fast Quality Checks for Species Occurrence Records">
-<meta name="description" content="An extension of CoordinateCleaner (Zizka et al. 2019 &lt;doi:10.1111/2041-210X.13152&gt;) tailored to large-scale species occurrence data. Flags common problems in occurrence records, such as coordinates at country centroids, capitals or biodiversity institutions, zero or equal coordinates, records at sea, in the wrong country or outside the species range, duplicates, outliers within a species, and datasets with converted or gridded coordinates, with the test definitions and default buffers of CoordinateCleaner apart from documented differences. It also reads the quality warnings GBIF attaches to each record, the basis of record and the establishment means, and checks records at sea or on land against the habitat of their genus from the Interim Register of Marine and Nonmarine Genera. Records are flagged and kept, and users choose afterwards which flags to filter on. Data frames of a few million records are flagged in seconds, and GBIF snapshots of billions of records are processed by reading Parquet files in chunks.">
-<meta property="og:description" content="An extension of CoordinateCleaner (Zizka et al. 2019 &lt;doi:10.1111/2041-210X.13152&gt;) tailored to large-scale species occurrence data. Flags common problems in occurrence records, such as coordinates at country centroids, capitals or biodiversity institutions, zero or equal coordinates, records at sea, in the wrong country or outside the species range, duplicates, outliers within a species, and datasets with converted or gridded coordinates, with the test definitions and default buffers of CoordinateCleaner apart from documented differences. It also reads the quality warnings GBIF attaches to each record, the basis of record and the establishment means, and checks records at sea or on land against the habitat of their genus from the Interim Register of Marine and Nonmarine Genera. Records are flagged and kept, and users choose afterwards which flags to filter on. Data frames of a few million records are flagged in seconds, and GBIF snapshots of billions of records are processed by reading Parquet files in chunks.">
+<meta name="description" content="An extension of CoordinateCleaner, described in Zizka et al. (2019) &lt;doi:10.1111/2041-210X.13152&gt;, tailored to large-scale species occurrence data. Flags common problems in occurrence records, such as coordinates at country centroids, capitals or biodiversity institutions, zero or equal coordinates, records at sea, in the wrong country or outside the species range, duplicates, outliers within a species, and datasets with converted or gridded coordinates, with the test definitions and default buffers of CoordinateCleaner apart from documented differences. It also reads the quality warnings the Global Biodiversity Information Facility (GBIF) attaches to each record, the basis of record and the establishment means, and checks records at sea or on land against the habitat of their genus from the Interim Register of Marine and Nonmarine Genera. Records are flagged and kept, and users choose afterwards which flags to filter on. Data frames of a few million records are flagged in seconds, and GBIF snapshots of billions of records are processed by reading Parquet files in chunks.">
+<meta property="og:description" content="An extension of CoordinateCleaner, described in Zizka et al. (2019) &lt;doi:10.1111/2041-210X.13152&gt;, tailored to large-scale species occurrence data. Flags common problems in occurrence records, such as coordinates at country centroids, capitals or biodiversity institutions, zero or equal coordinates, records at sea, in the wrong country or outside the species range, duplicates, outliers within a species, and datasets with converted or gridded coordinates, with the test definitions and default buffers of CoordinateCleaner apart from documented differences. It also reads the quality warnings the Global Biodiversity Information Facility (GBIF) attaches to each record, the basis of record and the establishment means, and checks records at sea or on land against the habitat of their genus from the Interim Register of Marine and Nonmarine Genera. Records are flagged and kept, and users choose afterwards which flags to filter on. Data frames of a few million records are flagged in seconds, and GBIF snapshots of billions of records are processed by reading Parquet files in chunks.">
 <meta property="og:image" content="https://gillescolling.com/OccurrenceCleaner/logo.svg">
 <script>
 (function () {
@@ -43,7 +43,7 @@
 
     <a class="navbar-brand me-2" href="index.html">OccurrenceCleaner</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -355,14 +355,14 @@
 </h2>
 <p>If you use OccurrenceCleaner, please cite the package and CoordinateCleaner (Zizka et al. 2019, <a href="doi:10.1111/2041-210X.13152" class="uri">doi:10.1111/2041-210X.13152</a>), which provides the test definitions and default buffers.</p>
 <pre class="text"><code>Colling G (2026). _OccurrenceCleaner: Fast Quality Checks for Species
-Occurrence Records_. R package version 0.3.0,
+Occurrence Records_. R package version 0.4.0,
 &lt;https://gillescolling.com/OccurrenceCleaner/&gt;.</code></pre>
 <p>BibTeX:</p>
 <div class="sourceCode" id="cb13"><pre class="sourceCode bibtex"><code class="sourceCode bibtex"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="va">@Manual</span>{<span class="ot">colling2026occurrencecleaner</span>,</span>
 <span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>  <span class="dt">title</span> = {OccurrenceCleaner: Fast Quality Checks for Species Occurrence Records},</span>
 <span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>  <span class="dt">author</span> = {Gilles Colling},</span>
 <span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a>  <span class="dt">year</span> = {2026},</span>
-<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a>  <span class="dt">note</span> = {R package version 0.3.0},</span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a>  <span class="dt">note</span> = {R package version 0.4.0},</span>
 <span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a>  <span class="dt">url</span> = {https://gillescolling.com/OccurrenceCleaner/},</span>
 <span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a>}</span></code></pre></div>
 <p>Download the citation as <a href="https://gillescolling.com/OccurrenceCleaner/OccurrenceCleaner.bib">BibTeX</a> or <a href="https://gillescolling.com/OccurrenceCleaner/OccurrenceCleaner.ris">RIS</a>.</p>
@@ -371,6 +371,7 @@ Occurrence Records_. R package version 0.3.0,
   </main><aside class="col-md-3"><div class="links">
 <h2 data-toc-skip>Links</h2>
 <ul class="list-unstyled">
+<li><a href="https://cloud.r-project.org/package=OccurrenceCleaner" class="external-link">View on CRAN</a></li>
 <li><a href="https://github.com/gcol33/OccurrenceCleaner/" class="external-link">Browse source code</a></li>
 <li><a href="https://github.com/gcol33/OccurrenceCleaner/issues" class="external-link">Report a bug</a></li>
 </ul>

@@ -100,8 +100,8 @@ head(x[, c("species", "kingdom", "decimalLongitude", "decimalLatitude", "year",
 #> 2  species 1 Animalia          27.4830         55.8274 1935
 #> 3 species 59  Plantae           1.4456         38.6952 2000
 #>   coordinateUncertaintyInMeters issue
-#> 1                            28
-#> 2                           592
+#> 1                            28      
+#> 2                           592      
 #> 3                            52
 ```
 
@@ -121,10 +121,10 @@ cc_tests <- c("invalid", "zero", "equal", "capital", "centroid", "institution",
 tests <- c(cc_tests, "issue_coordinate", "issue_rounded", "basis_fossil")
 f <- flag_occurrences(x, tests = tests)
 setdiff(names(f), names(x))
-#>  [1] "flags"                  "flag_invalid"           "flag_zero"
-#>  [4] "flag_equal"             "flag_capital"           "flag_centroid"
-#>  [7] "flag_institution"       "flag_gbif_headquarters" "flag_sea"
-#> [10] "flag_duplicate"         "flag_issue_coordinate"  "flag_issue_rounded"
+#>  [1] "flags"                  "flag_invalid"           "flag_zero"             
+#>  [4] "flag_equal"             "flag_capital"           "flag_centroid"         
+#>  [7] "flag_institution"       "flag_gbif_headquarters" "flag_sea"              
+#> [10] "flag_duplicate"         "flag_issue_coordinate"  "flag_issue_rounded"    
 #> [13] "flag_basis_fossil"
 ```
 
@@ -249,10 +249,10 @@ s[s$test %in% c("capital", "sea", "(any)"), ]
 #>   kingdom              rule    test    n flagged  pct only pct_only
 #>  Animalia coordinatecleaner capital 1770      91 5.14   82     4.63
 #>  Animalia coordinatecleaner     sea 1770      35 1.98   35     1.98
-#>  Animalia coordinatecleaner   (any) 1770     154 8.70
+#>  Animalia coordinatecleaner   (any) 1770     154 8.70              
 #>     Fungi coordinatecleaner capital  311      17 5.47   14     4.50
 #>     Fungi coordinatecleaner     sea  311       3 0.96    3     0.96
-#>     Fungi coordinatecleaner   (any)  311      23 7.40
+#>     Fungi coordinatecleaner   (any)  311      23 7.40              
 #>   Plantae coordinatecleaner capital 1039      59 5.68   56     5.39
 #>   Plantae coordinatecleaner     sea 1039      23 2.21   23     2.21
 #>   Plantae coordinatecleaner   (any) 1039      96 9.24
