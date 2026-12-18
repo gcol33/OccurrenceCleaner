@@ -1,23 +1,30 @@
-## New submission
+## Update requested by CRAN
 
-This is the first submission of OccurrenceCleaner.
+The CRAN team asked on 2026-12-18 for a correction before 2027-01-11 (mail from
+Prof Brian Ripley, additional issue noLD), which is why this update follows
+0.3.0 (published 2026-12-17) so closely.
+
+* noLD: the failing test compares the lagged covariances of one compiled
+  function with stats::cov(). The function accumulated in long double on every
+  build of R, stats::cov() in double where R is configured with
+  --disable-long-double. The function now uses the arithmetic of the running
+  build of R, read from .Machine$sizeof.longdouble.
+* The reference in the Description field has the form authors (year) <doi:...>,
+  as asked for by Leonie Gamer when 0.3.0 was accepted.
 
 ## Test environments
 
 * local Windows 11, R 4.6.1: R CMD check --as-cran
-* win-builder: R-devel (2026-11-17 r90926 ucrt) and R-release (4.6.2)
+* win-builder: R-devel (2026-12-17 r91109 ucrt) and R-release (4.6.2)
+* R-hub container nold (R-devel configured with --disable-long-double)
 * GitHub Actions: ubuntu-latest (R-devel, R-release, R-oldrel-1), macos-latest
-  (R-release), windows-latest (R-release)
+  (R-release, arm64), windows-latest (R-release)
 
 ## R CMD check results
 
 0 errors | 0 warnings | 1 note
 
-* This is a new submission.
-* Possibly misspelled words in DESCRIPTION: GBIF (the Global Biodiversity
-  Information Facility, expanded at first use), Nonmarine (part of the name
-  "Interim Register of Marine and Nonmarine Genera"), Zizka et al. (the
-  reference), gridded. All are spelled as intended.
+* Days since last update: 1. See above.
 
 ## Package size
 
