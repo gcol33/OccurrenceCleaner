@@ -219,7 +219,7 @@ Sizes and modification times detect a replaced, grown or touched file; they are 
 
 ### The output directory
 
-The flags are written as `.vtr` part files. Within a unit, records are read chunk by chunk, flagged and buffered, and a part file is written once at least `part_rows` rows (two million by default) have accumulated, and at the end of the unit. `flags_config.rds` holds the configuration record and `flags_meta.rds` the summary of the finished run:
+The flags are written as `.vtr` part files. Within a unit, records are read chunk by chunk, flagged and buffered, and a part file is written once at least `part_rows` rows (two million by default) have accumulated, and at the end of the unit. A part is named after its unit, which has the name of its input file; files that share a name, as in a partitioned table, are named by their path (`year=2020/part-0.parquet` gives `part-year=2020-part-0-0001.vtr`). `flags_config.rds` holds the configuration record and `flags_meta.rds` the summary of the finished run:
 
 ```{r layout}
 list.files(out)

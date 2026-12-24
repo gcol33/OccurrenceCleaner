@@ -19,20 +19,39 @@ stream_units <- function(x) {
   Map(path_unit, files, unit_names(files), USE.NAMES = FALSE)
 }
 
-# A unit is named after its file; files of the same name (in different
-# directories, or with different extensions) get a number, in input order,
-# so each unit has its own parts and marker. Names that differ only in case
-# count as the same name: their parts would be one file on a file system that
-# ignores case.
+# A unit is named after its file. Files that share a name are named by their
+# path below the deepest directory that holds them all, so the files of a
+# partitioned table carry their partition (year=2020-part-0). Names still
+# equal after that (one directory, different extensions) get a number, in
+# input order, so each unit has its own parts and marker. Names that differ
+# only in case count as the same name: their parts would be one file on a file
+# system that ignores case. A path of more than 150 bytes is left out of the
+# name, since file systems limit the length of a file name to 255.
 unit_names <- function(files) {
-  base <- tools::file_path_sans_ext(basename(files))
-  numbered <- make.unique(tolower(base), sep = "-")
-  paste0(base, substring(numbered, nchar(base) + 1L))
+  name <- tools::file_path_sans_ext(basename(files))
+  shared <- tolower(name) %in% tolower(name)[duplicated(tolower(name))]
+  if (any(shared)) {
+    long <- paste0(dir_prefix(files[shared]), name[shared])
+    name[shared] <- ifelse(nchar(long, "bytes") > 150, name[shared], long)
+  }
+  numbered <- make.unique(tolower(name), sep = "-")
+  paste0(name, substring(numbered, nchar(name) + 1L))
 }
 
-# The units under the names recorded in `out`, where the recorded names are
-# another numbering of the same files: each is the base name of its file, with a
-# number only where files share that name. Units keep their own names when the
+# The directories of each file below the deepest directory common to all
+# `files`, each followed by a hyphen. Empty where the files have no directory
+# in common (different drives).
+dir_prefix <- function(files) {
+  dirs <- strsplit(normalizePath(dirname(files), "/", mustWork = FALSE), "/", fixed = TRUE)
+  heads <- do.call(rbind, lapply(dirs, utils::head, min(lengths(dirs))))
+  common <- sum(cumprod(apply(heads, 2, function(d) all(d == d[1]))))
+  if (common == 0) return(rep("", length(files)))
+  vapply(dirs, function(d) paste(c(d[-seq_len(common)], ""), collapse = "-"), "")
+}
+
+# The units under the names recorded in `out`, where the recorded names number
+# the same files: each is the base name of its file, with a number only where
+# files share that name. Units keep their own names when the
 # recorded ones do not fit the files or would share a marker in `out`.
 recorded_names <- function(units, recorded, out) {
   if (length(recorded) != length(units) || any(vapply(units, function(u) is.null(u$path), TRUE))) return(units)

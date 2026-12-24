@@ -153,6 +153,16 @@ record, or it stops and names what differs; \code{resume = FALSE} clears the
 directory instead. Sizes and modification times detect a replaced, grown or
 touched file; they are not a hash of the contents.
 
+Each input file is one unit, named after the file without its extension;
+the unit name is part of the names of its output files
+(\verb{part-<unit>-0001.vtr}) and of its \code{.done} marker. Files that share a name,
+also when it differs only in case, are named by their path below the deepest
+directory that holds them all, so \verb{year=2020/part-0.parquet} and
+\verb{year=2021/part-0.parquet} become \code{year=2020-part-0} and \code{year=2021-part-0}.
+Names that are still equal, such as \code{a.csv} and \code{a.vtr} in one directory,
+and names that would exceed 150 bytes with their path, get a number in input
+order (\code{a}, \code{a-1}).
+
 The group stage checkpoints its state after a file or a bucket whenever
 five minutes have passed, and at the end of each pass, so an interruption
 repeats at most the work since the last checkpoint. The record pass writes
