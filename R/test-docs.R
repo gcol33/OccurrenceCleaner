@@ -703,7 +703,10 @@ NULL
 #' @section Fields: `lon`, `lat`, `dataset`.
 #' @section Settings: `settings = list(dataset_rounded = list(...))` with
 #'   `T1` (7), `reg_out_thresh` (2), `reg_dist_min` (0.1), `reg_dist_max` (2),
-#'   `min_unique_ds_size` (4) and `axis` (`"both"`).
+#'   `min_unique_ds_size` (4) and `axis` (`"both"`). The distinct coordinates
+#'   of a dataset are held in memory until it has `min_unique_ds_size` of them,
+#'   at 16 to 32 bytes per distinct pair, so a value in the millions costs
+#'   memory on input with many datasets.
 #' @section CoordinateCleaner: Equivalent to `cd_round()`; identical flags. In
 #'   [CoordinateCleaner](https://ropensci.github.io/CoordinateCleaner/) 3.0.1 an input with several datasets of which one is
 #'   below `min_unique_ds_size` stops with an error; here that dataset is not

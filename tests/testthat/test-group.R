@@ -294,6 +294,16 @@ test_that("an interrupted group stage resumes from its checkpoint with the same 
   dir <- tempfile(); dir.create(dir)
   saveRDS(list(stage = "pass1", unit = 2L, cells = list()), file.path(dir, "state.rds"))
   expect_error(group_pass(units, cfg, cols, dir = dir), "earlier version")
+  # Nor is a finished stage of another layout, whose decisions were made by
+  # other rules.
+  dir <- tempfile()
+  group_pass(units, cfg, cols, dir = dir)
+  expect_identical(group_pass(units, cfg, cols, dir = dir)$datasets, ref$datasets)
+  st <- readRDS(file.path(dir, "state.rds"))
+  expect_identical(st$stage, "done")
+  st$format <- 2L
+  saveRDS(st, file.path(dir, "state.rds"))
+  expect_error(group_pass(units, cfg, cols, dir = dir), "earlier version")
 })
 
 test_that("decided buckets are removed once a checkpoint records them", {
@@ -385,6 +395,36 @@ test_that("dataset_rounded tests datasets of min_unique_ds_size distinct coordin
   expect_identical(flagged(10), c(big = FALSE, grid = TRUE))
   # the grid has 41 x 41 distinct coordinates at most
   expect_identical(flagged(5000), c(big = FALSE, grid = FALSE))
+})
+
+test_that("distinct coordinates of a dataset are held only until the minimum is reached", {
+  set.seed(1)
+  pool <- cbind(runif(500), runif(500))
+  draws <- lapply(1:40, function(i) pool[sample(500, 60, TRUE), ])
+  seen <- vapply(seq_along(draws), function(i) nrow(unique(do.call(rbind, draws[1:i]))), 0L)
+  for (k in c(1, 4, 60.5, 300, seen[40], seen[40] + 1L, Inf)) {
+    p <- NULL
+    for (i in seq_along(draws)) {
+      p <- points_add(p, draws[[i]][, 1], draws[[i]][, 2], k)
+      expect_identical(points_reach(p, k), seen[i] >= k)
+      expect_lte(length(p$z), 2 * seen[i])
+      if (p$reached) expect_length(p$z, 0L)
+    }
+  }
+  # in the group stage: none are held when no dataset can have that many, or
+  # when only the other dataset test runs
+  y <- data.frame(datasetKey = rep(c("a", "b"), 200), decimalLongitude = runif(400, 0, 20),
+                  decimalLatitude = runif(400, 0, 20))
+  asked <- list()
+  real <- ds_pass0
+  run <- function(tests, k) with_mocked_bindings(
+    flag_occurrences(y, tests = tests, settings = list(dataset_rounded = list(min_unique_ds_size = k))),
+    ds_pass0 = function(ds, key, lon, lat, ok, min_points) {
+      asked[[length(asked) + 1L]] <<- min_points %||% "none"
+      real(ds, key, lon, lat, ok, min_points)
+    })
+  run("dataset_rounded", 400); run("dataset_rounded", 401); run("dataset_rounded", Inf); run("dataset_ddmm", 4)
+  expect_identical(asked, list(400, "none", "none", "none"))
 })
 
 test_that("records with an empty dataset key are not flagged by the dataset tests", {

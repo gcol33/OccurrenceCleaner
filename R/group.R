@@ -314,7 +314,7 @@ ddmm_corner <- function(cell, ms) {
 
 # Layout of the checkpointed state of the group stage; a state of another
 # layout is not resumed.
-.group_state_format <- 3L
+.group_state_format <- 4L
 
 # Iterate over every chunk of the units in `which`; f(chunk, unit index, first
 # row). The first row is a double, see chunk_rows(). On-disk units are read
@@ -417,15 +417,14 @@ group_pass <- function(units, cfg, cols, dir = NULL, checkpoint_secs = 300, verb
   state_path <- if (disk) file.path(dir, "state.rds")
   if (disk) dir.create(dir, showWarnings = FALSE, recursive = TRUE)
   st <- if (disk && file.exists(state_path)) readRDS(state_path) else
-    list(stage = "count", unit = 1L, unit_rows = NULL, ext = c(Inf, -Inf, Inf, -Inf),
+    list(format = .group_state_format, stage = "count", unit = 1L, unit_rows = NULL, ext = c(Inf, -Inf, Inf, -Inf),
          sp_parts = list(), sp_len = 0, ds = list(), stores = list(), decided = 0L, counts = list(),
          datasets = NULL, raster = list(), grid = NULL, sampling = NULL)
-  freed <- collect_waste(dir, st)
-  if (st$stage == "done") return(group_result(st, dir))
-  if (!identical(st$format, .group_state_format) && !is.null(st$format %||% st$cells))
+  if (!identical(st$format, .group_state_format))
     stop("the group stage in ", dir, " was checkpointed by an earlier version of the package; ",
          "use a new output directory or resume = FALSE", call. = FALSE)
-  st$format <- .group_state_format
+  freed <- collect_waste(dir, st)
+  if (st$stage == "done") return(group_result(st, dir))
   if (!length(tests)) {
     st$stage <- "done"
     return(group_result(st, dir))
@@ -547,6 +546,11 @@ group_pass <- function(units, cfg, cols, dir = NULL, checkpoint_secs = 300, verb
     parts_release(store, keys)
   }
 
+  # The distinct coordinates a dataset needs for dataset_rounded; none are held
+  # when the test is off or no dataset of the input can have that many.
+  min_points <- s$dataset_rounded$min_unique_ds_size
+  if (!"dataset_rounded" %in% want_ds || min_points > n_rows) min_points <- NULL
+
   # Pass 0: extent of valid records, records per species, per-dataset ranges.
   run_pass("pass0", "pass1", function(chunk, u, first) {
     lon <- to_numeric(chunk[[cols$lon]]); lat <- to_numeric(chunk[[cols$lat]])
@@ -567,8 +571,7 @@ group_pass <- function(units, cfg, cols, dir = NULL, checkpoint_secs = 300, verb
         }
       }
     }
-    if (length(want_ds)) ds_pass0(ds, as.character(chunk[[cols$dataset]]), lon, lat, ok,
-                                   ceiling(s$dataset_rounded$min_unique_ds_size))
+    if (length(want_ds)) ds_pass0(ds, as.character(chunk[[cols$dataset]]), lon, lat, ok, min_points)
   })
 
   # Pass 1: rows of small species, of taxa and duplicate keys into buckets;
@@ -778,28 +781,34 @@ country_areas_km2 <- function(layer) {
   tapply(as.numeric(feat)[ok], code[ok], sum)
 }
 
-# The first k distinct rows of rbind(prev, m), reading m in growing prefixes so
-# that a large m is not deduplicated in full once k rows are found.
-first_unique <- function(prev, m, k) {
-  take <- 1024L
-  repeat {
-    n <- min(take, nrow(m))
-    u <- unique(rbind(prev, m[seq_len(n), , drop = FALSE]))
-    if (nrow(u) >= k || n == nrow(m)) break
-    take <- take * 8L
+# Whether a dataset reaches k distinct points, fed chunk by chunk. `p` (NULL at
+# first) holds the points seen until k distinct ones are found, and none after
+# that. Points are complex numbers lon + lat i. They are reduced to the distinct
+# ones each time they have doubled, so the work is proportional to the points
+# added and at most twice the distinct points are held.
+points_add <- function(p, lon, lat, k) {
+  if (is.null(p)) p <- list(z = complex(), n = 0, reached = FALSE)
+  if (p$reached) return(p)
+  p$z <- c(p$z, complex(real = lon, imaginary = lat))
+  if (length(p$z) > 2 * p$n) {
+    p$z <- unique(p$z)
+    p$n <- length(p$z)
+    if (p$n >= k) p <- list(z = complex(), n = p$n, reached = TRUE)
   }
-  if (nrow(u) > k) u[seq_len(k), , drop = FALSE] else u
+  p
 }
+
+points_reach <- function(p, k) isTRUE(p$reached) || length(unique(p$z)) >= k
 
 valid_coords <- function(lon, lat) cpp_valid_coords(lon, lat)
 
-# Dataset accumulators. Pass 0: coordinate ranges and up to `n_unique`
-# (min_unique_ds_size) distinct coordinates; pass 1: filled ddmm cells and
-# histogram counts. A record with a missing or empty dataset key belongs to
+# Dataset accumulators. Pass 0: coordinate ranges and whether the dataset has
+# `min_points` (min_unique_ds_size) distinct coordinates, not followed when
+# NULL; pass 1: filled ddmm cells and histogram counts. A record with a missing or empty dataset key belongs to
 # no dataset.
 has_dataset <- function(key) !is.na(key) & nzchar(key)
 
-ds_pass0 <- function(ds, key, lon, lat, ok, n_unique) {
+ds_pass0 <- function(ds, key, lon, lat, ok, min_points) {
   ok <- ok & has_dataset(key)
   if (!any(ok)) return(invisible())
   rows <- split(which(ok), key[ok])
@@ -810,8 +819,7 @@ ds_pass0 <- function(ds, key, lon, lat, ok, n_unique) {
     r <- c(min(x), max(x), min(y), max(y), min(abs(x)), max(abs(x)), min(abs(y)), max(abs(y)))
     if (!is.null(e)) r <- c(min(e$r[1], r[1]), max(e$r[2], r[2]), min(e$r[3], r[3]), max(e$r[4], r[4]),
                             min(e$r[5], r[5]), max(e$r[6], r[6]), min(e$r[7], r[7]), max(e$r[8], r[8]))
-    pts <- first_unique(if (!is.null(e)) e$pts, cbind(x, y), n_unique)
-    ds[[k]] <- list(r = r, pts = pts, n = 0, n06 = 0, flon = NULL, flat = NULL)
+    ds[[k]] <- list(r = r, pts = if (!is.null(min_points)) points_add(e$pts, x, y, min_points), n = 0, n06 = 0, flon = NULL, flat = NULL)
   }
   invisible()
 }
@@ -852,7 +860,7 @@ ds_decide <- function(ds, tests, s) {
       span_ok <- (e$r[2] - e$r[1]) >= s$dataset_ddmm$min_span && (e$r[4] - e$r[3]) >= s$dataset_ddmm$min_span
       if (ddmm_fails(e$n, e$n06, span_ok, s$dataset_ddmm)) out$dataset_ddmm <- c(out$dataset_ddmm, k)
     }
-    if ("dataset_rounded" %in% tests && nrow(e$pts) >= s$dataset_rounded$min_unique_ds_size) {
+    if ("dataset_rounded" %in% tests && points_reach(e$pts, s$dataset_rounded$min_unique_ds_size)) {
       mids <- function(b) (b[-1] + b[-length(b)]) / 2
       sr <- s$dataset_rounded
       plon <- sr$axis %in% c("both", "lon") && axis_periodic(e$flon, mids(e$blon), sr)

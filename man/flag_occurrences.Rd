@@ -198,7 +198,8 @@ Memory in the record pass is one input chunk, up to \code{part_rows} buffered
 output rows and the group-test hits of the current block of 2^20 rows. The
 group stage holds two million bucketed rows before writing them (more
 above four billion records), the per-species record counts, per-dataset
-histograms and raster cell counts of large species, the duplicate keys of
+histograms, the distinct coordinates of each dataset until it reaches the
+\code{min_unique_ds_size} of \code{dataset_rounded} (4 by default), and raster cell counts of large species, the duplicate keys of
 one bucket (at most four million records on average when the input has more
 than 256 million), and the records of one species (fewer
 than 10,000 for the exact outlier test) or one fossil taxon. Its disk use is

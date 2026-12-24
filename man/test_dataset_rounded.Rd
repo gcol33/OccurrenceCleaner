@@ -47,7 +47,10 @@ are not tested.
 \section{Settings}{
  \code{settings = list(dataset_rounded = list(...))} with
 \code{T1} (7), \code{reg_out_thresh} (2), \code{reg_dist_min} (0.1), \code{reg_dist_max} (2),
-\code{min_unique_ds_size} (4) and \code{axis} (\code{"both"}).
+\code{min_unique_ds_size} (4) and \code{axis} (\code{"both"}). The distinct coordinates
+of a dataset are held in memory until it has \code{min_unique_ds_size} of them,
+at 16 to 32 bytes per distinct pair, so a value in the millions costs
+memory on input with many datasets.
 }
 
 \section{CoordinateCleaner}{
