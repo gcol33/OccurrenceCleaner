@@ -12,9 +12,10 @@ namespace occ {
 // cell. A point in a cell without edges takes the cell's feature; a point in
 // a cell with edges is resolved exactly by counting the edges crossed on the
 // straight segment from the cell centre to the point. Even-odd parity, so
-// holes are rings of the same feature. The grid covers the extent given at
-// construction (the whole globe by default); points outside it are in no
-// feature.
+// holes are rings of the same feature. Features may overlap: a point in
+// several features belongs to the one with the lowest id. The grid covers the
+// extent given at construction (the whole globe by default); points outside
+// it are in no feature.
 class PolygonIndex {
  public:
   // x, y: ring vertices, concatenated. ring_start: offset of each ring's
@@ -27,8 +28,8 @@ class PolygonIndex {
                double xmin = -180.0, double xmax = 180.0, double ymin = -90.0,
                double ymax = 90.0);
 
-  // Feature containing (lon, lat), or -1 if none. A point on an edge belongs
-  // to that edge's feature.
+  // Feature containing (lon, lat), the lowest id when several do, or -1 if
+  // none. A point on an edge belongs to that edge's feature.
   int locate(double lon, double lat) const;
 
   // TRUE if some edge lies within buffer_m metres (WGS84 geodesic) of
@@ -48,6 +49,9 @@ class PolygonIndex {
   void centre(std::size_t i, std::size_t j, double& cx, double& cy) const;
   void build_cells();
   void build_parity();
+  // The features containing the centre of cell c, in ascending order, as the
+  // range [first, last).
+  void centre_features(std::size_t c, const int*& first, const int*& last) const;
 
   double cell_;
   double x0_, x1_, y0_, y1_;
@@ -56,8 +60,13 @@ class PolygonIndex {
   // Edges.
   std::vector<double> ex0_, ey0_, ex1_, ey1_;
   std::vector<int> efeat_;
-  // Per cell: feature at the centre (-1 none) and CSR edge lists.
+  // Per cell: the feature at the centre and CSR edge lists. A centre in no
+  // feature holds -1; a centre in several overlapping features holds
+  // -(k + 2), and its features are entries centre_set_offset_[k] to
+  // centre_set_offset_[k + 1] - 1 of centre_set_features_.
   std::vector<int> cell_feature_;
+  std::vector<std::size_t> centre_set_offset_;
+  std::vector<int> centre_set_features_;
   std::vector<std::size_t> cell_offset_;
   std::vector<std::size_t> cell_edges_;
 };

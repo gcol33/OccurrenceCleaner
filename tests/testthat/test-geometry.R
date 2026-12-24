@@ -109,3 +109,28 @@ test_that("land index agrees with brute force on the bundled 1:110m layer", {
   expect_true(OccurrenceCleaner:::cpp_polygon_locate(idx, 179.99, 66) > 0)   # Chukotka
   expect_true(OccurrenceCleaner:::cpp_polygon_locate(idx, -179.99, 66) > 0)
 })
+
+test_that("polygon index locates points in overlapping features", {
+  # squares a = [0, 9.5] and b = [5, 15] in x, both [40, 50] in y; the grid cell of 2 degrees from 8 to 10
+  # has its centre in both and a's edge at 9.5 inside it
+  sq <- function(x0, x1) list(x = c(x0, x1, x1, x0), y = c(40, 40, 50, 50))
+  a <- sq(0, 9.5); b <- sq(5, 15)
+  idx <- OccurrenceCleaner:::cpp_polygon_index(c(a$x, b$x), c(a$y, b$y), c(0L, 4L, 8L), 1:2, 2)
+  locate <- function(x, y = 45) OccurrenceCleaner:::cpp_polygon_locate(idx, x, rep(y, length(x)))
+  expect_identical(locate(c(2, 4.9, 5.1, 7, 9, 9.4, 9.6, 9.8, 12, 14.9, 15.1, 20, -1)),
+                   c(1L, 1L, 1L, 1L, 1L, 1L, 2L, 2L, 2L, 2L, 0L, 0L, 0L))
+  # against brute force over many features that overlap, more than eight in one cell
+  set.seed(8)
+  k <- 14
+  x0 <- runif(k, 0, 6); y0 <- runif(k, 0, 6); w <- runif(k, 0.5, 3); h <- runif(k, 0.5, 3)
+  vx <- as.vector(rbind(x0, x0 + w, x0 + w, x0)); vy <- as.vector(rbind(y0, y0, y0 + h, y0 + h))
+  for (cell in c(0.3, 2, 10)) {
+    idx <- OccurrenceCleaner:::cpp_polygon_index(vx, vy, as.integer(4 * (0:k)), seq_len(k), cell, c(-1, 10, -1, 10))
+    px <- runif(4000, -1, 10); py <- runif(4000, -1, 10)
+    want <- vapply(seq_along(px), function(i) {
+      inside <- which(px[i] > x0 & px[i] < x0 + w & py[i] > y0 & py[i] < y0 + h)
+      if (length(inside)) inside[1] else 0L
+    }, integer(1))
+    expect_identical(OccurrenceCleaner:::cpp_polygon_locate(idx, px, py), want, info = cell)
+  }
+})

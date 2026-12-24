@@ -22,6 +22,10 @@ inline double orient(double ax, double ay, double bx, double by, double cx, doub
 
 inline bool positive(double v) { return v >= 0.0; }
 
+// Features toggled between a cell centre and a point that are held in a list
+// before locate() switches to one parity per feature.
+const int kMaxToggled = 8;
+
 inline std::size_t clamp_index(double v, double origin, double cell, std::size_t n) {
   double f = std::floor((v - origin) / cell);
   if (f < 0) f = 0;
@@ -87,6 +91,8 @@ void PolygonIndex::build_cells() {
 
 void PolygonIndex::build_parity() {
   cell_feature_.assign(nx_ * ny_, -1);
+  centre_set_offset_.assign(1, 0);
+  centre_set_features_.clear();
   // Edges bucketed by the grid rows their y-range touches.
   std::vector<std::vector<std::size_t> > rows(ny_);
   for (std::size_t e = 0; e < ex0_.size(); ++e) {
@@ -121,14 +127,31 @@ void PolygonIndex::build_parity() {
         parity[f] ^= 1;
         --k;
       }
-      int feat = -1;
+      odd.clear();
       for (int f = 0; f < n_features_; ++f)
-        if (parity[f]) {
-          feat = f;
-          break;
-        }
-      cell_feature_[cell_index(ii, j)] = feat;
+        if (parity[f]) odd.push_back(f);
+      if (odd.size() == 1) {
+        cell_feature_[cell_index(ii, j)] = odd[0];
+      } else if (odd.size() > 1) {
+        cell_feature_[cell_index(ii, j)] = -static_cast<int>(centre_set_offset_.size() - 1) - 2;
+        centre_set_features_.insert(centre_set_features_.end(), odd.begin(), odd.end());
+        centre_set_offset_.push_back(centre_set_features_.size());
+      }
     }
+  }
+}
+
+void PolygonIndex::centre_features(std::size_t c, const int*& first, const int*& last) const {
+  const int v = cell_feature_[c];
+  if (v >= 0) {
+    first = &cell_feature_[c];
+    last = first + 1;
+  } else if (v == -1) {
+    first = last = nullptr;
+  } else {
+    const std::size_t k = static_cast<std::size_t>(-(v + 2));
+    first = centre_set_features_.data() + centre_set_offset_[k];
+    last = centre_set_features_.data() + centre_set_offset_[k + 1];
   }
 }
 
@@ -145,14 +168,18 @@ int PolygonIndex::locate(double lon, double lat) const {
   const std::size_t j = row(lat);
   const std::size_t c = cell_index(i, j);
   const std::size_t lo = cell_offset_[c], hi = cell_offset_[c + 1];
-  int feat = cell_feature_[c];
-  if (lo == hi) return feat;
+  const int* cf;
+  const int* cl;
+  centre_features(c, cf, cl);
+  if (lo == hi) return cf == cl ? -1 : *cf;
 
   double qx, qy;
   centre(i, j, qx, qy);
-  // Toggle list: features whose parity flips between the centre and the point.
-  int toggled[8];
+  // Features whose parity flips between the centre and the point: a short
+  // list, and one parity per feature once the list is full.
+  int toggled[kMaxToggled];
   int ntog = 0;
+  std::vector<char> flipped;
   for (std::size_t k = lo; k < hi; ++k) {
     const std::size_t e = cell_edges_[k];
     const double ax = ex0_[e], ay = ey0_[e], bx = ex1_[e], by = ey1_[e];
@@ -169,58 +196,37 @@ int PolygonIndex::locate(double lon, double lat) const {
     const double d3 = orient(ax, ay, bx, by, qx, qy);
     if (positive(d3) == positive(d4)) continue;
     const int f = efeat_[e];
+    if (!flipped.empty()) {
+      flipped[f] ^= 1;
+      continue;
+    }
     int pos = -1;
     for (int t = 0; t < ntog; ++t)
       if (toggled[t] == f) pos = t;
     if (pos >= 0) {
       toggled[pos] = toggled[--ntog];
-    } else if (ntog < 8) {
+    } else if (ntog < kMaxToggled) {
       toggled[ntog++] = f;
     } else {
-      // More than eight distinct features in one cell: fall back to a full
-      // per-feature count.
-      std::vector<int> counts(static_cast<std::size_t>(n_features_), 0);
-      for (int t = 0; t < ntog; ++t) counts[toggled[t]] = 1;
-      counts[f] = 1;
-      for (std::size_t k2 = k + 1; k2 < hi; ++k2) {
-        const std::size_t e2 = cell_edges_[k2];
-        const double a2x = ex0_[e2], a2y = ey0_[e2], b2x = ex1_[e2], b2y = ey1_[e2];
-        const double s4 = orient(a2x, a2y, b2x, b2y, lon, lat);
-        if (s4 == 0.0) {
-          const double dot = (lon - a2x) * (b2x - a2x) + (lat - a2y) * (b2y - a2y);
-          const double len2 = (b2x - a2x) * (b2x - a2x) + (b2y - a2y) * (b2y - a2y);
-          if (dot >= 0.0 && dot <= len2) return efeat_[e2];
-        }
-        const double s1 = orient(qx, qy, lon, lat, a2x, a2y);
-        const double s2 = orient(qx, qy, lon, lat, b2x, b2y);
-        if (positive(s1) == positive(s2)) continue;
-        const double s3 = orient(a2x, a2y, b2x, b2y, qx, qy);
-        if (positive(s3) == positive(s4)) continue;
-        counts[efeat_[e2]] ^= 1;
-      }
-      int inside = -1;
-      for (int g = 0; g < n_features_; ++g) {
-        const bool centre_in = (g == feat);
-        if (centre_in != (counts[g] == 1)) {
-          inside = g;
-          break;
-        }
-      }
-      return inside;
+      flipped.assign(static_cast<std::size_t>(n_features_), 0);
+      for (int t = 0; t < ntog; ++t) flipped[toggled[t]] = 1;
+      flipped[f] = 1;
     }
   }
-  // Resolve: the centre's feature leaves if toggled; another enters if toggled.
-  bool centre_out = false;
-  int entered = -1;
-  for (int t = 0; t < ntog; ++t) {
-    if (toggled[t] == feat)
-      centre_out = true;
-    else if (entered < 0 || toggled[t] < entered)
-      entered = toggled[t];
+  // The point is in the features of the centre that did not flip and in the
+  // other features that did.
+  if (!flipped.empty()) {
+    for (const int* p = cf; p != cl; ++p) flipped[*p] ^= 1;
+    for (int g = 0; g < n_features_; ++g)
+      if (flipped[g]) return g;
+    return -1;
   }
-  if (entered >= 0) return entered;
-  if (feat >= 0 && !centre_out) return feat;
-  return -1;
+  int inside = -1;
+  for (const int* p = cf; p != cl && inside < 0; ++p)
+    if (std::find(toggled, toggled + ntog, *p) == toggled + ntog) inside = *p;
+  for (int t = 0; t < ntog; ++t)
+    if (std::find(cf, cl, toggled[t]) == cl && (inside < 0 || toggled[t] < inside)) inside = toggled[t];
+  return inside;
 }
 
 bool PolygonIndex::near_edge(double lon, double lat, double buffer_m) const {

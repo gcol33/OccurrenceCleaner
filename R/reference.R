@@ -349,8 +349,10 @@ gazetteer_codes <- function(d) {
 }
 
 # Range polygons: one small polygon index per species, each covering only the
-# bounding box of that species' polygons. The species column is the record
-# species column's name, `species`, `binomial` or `sci_name` (any case).
+# bounding box of that species' polygons. Each polygon of a species is a
+# feature of its index, so a record in the overlap of two of them is inside
+# the range. The species column is the record species column's name,
+# `species`, `binomial` or `sci_name` (any case).
 gazetteer_ranges <- function(g, species_col) {
   if (!inherits(g, "sf")) stop("`gazetteers$range` must be an sf object with a species column")
   geom <- g[[attr(g, "sf_column")]]
@@ -371,7 +373,7 @@ gazetteer_ranges <- function(g, species_col) {
     starts <- c(0L, cumsum(len))
     ext <- c(min(x), max(x), min(y), max(y))
     cell <- max(0.01, min(2, sqrt((ext[2] - ext[1] + 1e-9) * (ext[4] - ext[3] + 1e-9) / max(1, length(x)))))
-    index[[k]] <- cpp_polygon_index(x, y, as.integer(starts), rep(1L, length(rings)), cell, ext)
+    index[[k]] <- cpp_polygon_index(x, y, as.integer(starts), match(layer$ring_feature[rings], feats), cell, ext)
   }
   list(index = index, md5 = checksum(list(sp, layer[c("x", "y", "ring_start", "ring_feature")])))
 }

@@ -123,3 +123,18 @@ test_that("no shipped institution lies at coordinates the zero test flags", {
   f <- flag_occurrences(data.frame(decimalLongitude = inst$lon, decimalLatitude = inst$lat), tests = "zero")
   expect_false(any(f$flag_zero))
 })
+
+test_that("a record in the overlap of two range polygons of its species is inside the range", {
+  skip_if_not_installed("sf")
+  sq <- function(x0, x1) sf::st_polygon(list(rbind(c(x0, 40), c(x1, 40), c(x1, 50), c(x0, 50), c(x0, 40))))
+  rg <- sf::st_sf(species = c("a", "a", "b"), geometry = sf::st_sfc(sq(0, 10), sq(5, 15), sq(0, 10), crs = 4326))
+  x <- data.frame(species = c("a", "a", "a", "a", "b", "b"), decimalLongitude = c(2, 7, 12, 20, 7, 12),
+                  decimalLatitude = 45)
+  f <- flag_occurrences(x, tests = "range", gazetteers = list(range = rg))
+  expect_identical(f$flag_range, c(FALSE, FALSE, FALSE, TRUE, FALSE, TRUE))
+  # overlapping land polygons given for the sea test
+  land <- sf::st_sfc(sq(0, 9.5), sq(5, 15), crs = 4326)
+  y <- data.frame(decimalLongitude = c(2, 7, 9.4, 9.8, 12, 16), decimalLatitude = 45)
+  expect_identical(flag_occurrences(y, tests = "sea", gazetteers = list(sea = land))$flag_sea,
+                   c(FALSE, FALSE, FALSE, FALSE, FALSE, TRUE))
+})
