@@ -35,7 +35,7 @@ class PolygonIndex {
   // TRUE if some edge lies within buffer_m metres (WGS84 geodesic) of
   // (lon, lat). The closest point of each candidate edge is found in a local
   // equirectangular projection around the point and its distance measured on
-  // the ellipsoid.
+  // the ellipsoid. Edges across the antimeridian from the point count.
   bool near_edge(double lon, double lat, double buffer_m) const;
 
   double cell() const { return cell_; }

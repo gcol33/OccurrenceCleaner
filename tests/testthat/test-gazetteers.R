@@ -42,6 +42,11 @@ test_that("gazetteers are validated", {
                "sf or sfc")
   expect_error(flag_occurrences(x, tests = "sea", gazetteers = list(sea = as_sfc(list(square(0, 0, 1)), 3035))),
                "EPSG:4326")
+  # a projected layer whose CRS has no EPSG code
+  metres <- structure(list(square(0, 4e6, 2e6)), class = c("sfc_POLYGON", "sfc"), crs = list(epsg = NA_integer_))
+  expect_error(flag_occurrences(x, tests = "sea", gazetteers = list(sea = metres)), "outside \\[-180, 180\\]")
+  expect_error(flag_occurrences(x, tests = "sea", gazetteers = list(sea = as_sfc(list(square(0, 80, 20))))),
+               "outside \\[-180, 180\\]")
   expect_error(flag_occurrences(x, tests = "country_mismatch", columns = occ_columns(country = "decimalLongitude"),
                                 gazetteers = list(country_mismatch = as_sfc(list(square(0, 0, 1))))),
                "code column")
@@ -137,4 +142,28 @@ test_that("a record in the overlap of two range polygons of its species is insid
   y <- data.frame(decimalLongitude = c(2, 7, 9.4, 9.8, 12, 16), decimalLatitude = 45)
   expect_identical(flag_occurrences(y, tests = "sea", gazetteers = list(sea = land))$flag_sea,
                    c(FALSE, FALSE, FALSE, FALSE, FALSE, TRUE))
+})
+
+test_that("a buffer around a polygon edge reaches across the antimeridian", {
+  # land from 179.95 W to 179 W; at 0.5 N its western edge is 4.5 km east of 179.99 E
+  land <- as_sfc(list(structure(list(rbind(c(-179.95, 0), c(-179, 0), c(-179, 1), c(-179.95, 1), c(-179.95, 0))),
+                                class = c("XY", "POLYGON", "sfg"))))
+  idx <- cpp_polygon_index(c(-179.95, -179, -179, -179.95), c(0, 0, 1, 1), c(0L, 4L), 1L, 0.5)
+  lon <- c(179.99, -179.99, 179.99, 179.5, 179.99)
+  lat <- c(0.5, 0.5, 0.5, 0.5, 3)
+  expect_identical(cpp_polygon_near(idx, lon, lat, 20000), c(TRUE, TRUE, TRUE, FALSE, FALSE))
+  expect_identical(cpp_polygon_near(idx, c(179.99, -179.99), c(0.5, 0.5), 3000), c(FALSE, FALSE))
+  east <- cpp_polygon_index(c(179, 179.95, 179.95, 179), c(0, 0, 1, 1), c(0L, 4L), 1L, 0.5)
+  expect_identical(cpp_polygon_near(east, c(-179.99, 179.99, -179.5), c(0.5, 0.5, 0.5), 20000), c(TRUE, TRUE, FALSE))
+
+  x <- data.frame(genus = "Quercus", kingdom = "Plantae", species = "a",
+                  decimalLongitude = c(179.99, -179.99, 179.5), decimalLatitude = 0.5)
+  f <- flag_occurrences(x, tests = c("sea", "sea_nonmarine"), gazetteers = list(sea = land),
+                        buffers = list(sea_nonmarine = 20000))
+  expect_identical(f$flag_sea, c(TRUE, TRUE, TRUE))
+  expect_identical(f$flag_sea_nonmarine, c(FALSE, FALSE, TRUE))
+  rg <- structure(data.frame(species = "a"), class = c("sf", "data.frame"), sf_column = "geometry")
+  rg$geometry <- land
+  f <- flag_occurrences(x, tests = "range", gazetteers = list(range = rg), buffers = list(range = 20000))
+  expect_identical(f$flag_range, c(FALSE, FALSE, TRUE))
 })

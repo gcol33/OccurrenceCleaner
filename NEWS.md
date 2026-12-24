@@ -6,6 +6,8 @@
 * A `.txt.gz` file is read as tab-separated, as a `.txt` file is; the extension is matched without regard to case. A gzip file whose `.gz` extension is not lower-case stops with an error, because vectra reads it as plain text.
 * `spatiotemporal_outlier` leaves a record with invalid coordinates out of the distances and does not flag it, as the other spatial tests do. Such a record was compared at its out-of-range position.
 * `range` counts a record in the overlap of two range polygons of its species as inside the range; it was flagged as outside. The polygon index handles overlapping features, so a custom `sea`, `urban` or `country_mismatch` layer with overlapping polygons locates every point.
+* The buffers of `range`, `sea_nonmarine` and `land_marine` reach across the antimeridian: a record at 179.99 E within the buffer of a polygon edge at 179.95 W counts as near that edge. Such a record was treated as farther than the buffer.
+* A custom polygon layer with coordinates outside longitude and latitude, such as a projected layer whose CRS has no EPSG code, stops with an error. It was indexed with a warning and gave wrong flags.
 * Input files that share a base name, in different directories or with different extensions, or whose names differ only in case, each get their own unit and part files (`part`, `part-1`, ...). A unit whose name starts with another unit's name and a hyphen keeps its parts.
 * `tally_flags()` keeps groups apart whose values contain a dot, and counts the tests of a rule that `tests` leaves out, so `summary()` on the result works.
 * `dataset_rounded` honours `min_unique_ds_size` above 4. The dataset tests treat an empty dataset key as missing, and the grouped tests run on a data frame without rows.

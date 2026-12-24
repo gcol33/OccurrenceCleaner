@@ -235,29 +235,38 @@ bool PolygonIndex::near_edge(double lon, double lat, double buffer_m) const {
   const double dlat = buffer_m / 110500.0 * 1.01;
   const double coslat = std::cos(std::min(89.9, std::fabs(lat) + dlat) * kDeg);
   const double dlon = std::min(360.0, dlat / std::max(coslat, 1e-6));
-  if (lon + dlon < x0_ || lon - dlon > x1_ || lat + dlat < y0_ || lat - dlat > y1_) return false;
-  const std::size_t i0 = col(lon - dlon), i1 = col(lon + dlon);
+  if (lat + dlat < y0_ || lat - dlat > y1_) return false;
   const std::size_t j0 = row(lat - dlat), j1 = row(lat + dlat);
   const double kx = std::cos(lat * kDeg);
-  for (std::size_t j = j0; j <= j1; ++j) {
-    for (std::size_t i = i0; i <= i1; ++i) {
-      const std::size_t c = cell_index(i, j);
-      for (std::size_t k = cell_offset_[c]; k < cell_offset_[c + 1]; ++k) {
-        const std::size_t e = cell_edges_[k];
-        const double ax = (ex0_[e] - lon) * kx, ay = ey0_[e] - lat;
-        const double bx = (ex1_[e] - lon) * kx, by = ey1_[e] - lat;
-        const double vx = bx - ax, vy = by - ay;
-        const double len2 = vx * vx + vy * vy;
-        double t = len2 > 0 ? -(ax * vx + ay * vy) / len2 : 0.0;
-        t = std::max(0.0, std::min(1.0, t));
-        const double px = ex0_[e] + t * (ex1_[e] - ex0_[e]);
-        const double py = ey0_[e] + t * (ey1_[e] - ey0_[e]);
-        const double d = geodesic_m(lon, lat, px, py);
-        if (d <= buffer_m) return true;
+  // The edges in the window around (qlon, lat), where qlon is the longitude
+  // of the point or the same meridian one turn to the east or west.
+  auto scan = [&](double qlon) {
+    if (qlon + dlon < x0_ || qlon - dlon > x1_) return false;
+    const std::size_t i0 = col(qlon - dlon), i1 = col(qlon + dlon);
+    for (std::size_t j = j0; j <= j1; ++j) {
+      for (std::size_t i = i0; i <= i1; ++i) {
+        const std::size_t c = cell_index(i, j);
+        for (std::size_t k = cell_offset_[c]; k < cell_offset_[c + 1]; ++k) {
+          const std::size_t e = cell_edges_[k];
+          const double ax = (ex0_[e] - qlon) * kx, ay = ey0_[e] - lat;
+          const double bx = (ex1_[e] - qlon) * kx, by = ey1_[e] - lat;
+          const double vx = bx - ax, vy = by - ay;
+          const double len2 = vx * vx + vy * vy;
+          double t = len2 > 0 ? -(ax * vx + ay * vy) / len2 : 0.0;
+          t = std::max(0.0, std::min(1.0, t));
+          const double px = ex0_[e] + t * (ex1_[e] - ex0_[e]);
+          const double py = ey0_[e] + t * (ey1_[e] - ey0_[e]);
+          const double d = geodesic_m(lon, lat, px, py);
+          if (d <= buffer_m) return true;
+        }
       }
     }
-  }
-  return false;
+    return false;
+  };
+  // A window that reaches past the antimeridian continues on the other side
+  // of the layer.
+  return scan(lon) || (lon - dlon < -180.0 && scan(lon + 360.0)) ||
+         (lon + dlon > 180.0 && scan(lon - 360.0));
 }
 
 }  // namespace occ

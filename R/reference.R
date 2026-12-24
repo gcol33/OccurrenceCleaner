@@ -321,6 +321,11 @@ gazetteer_polygons <- function(g, test) {
   if (!all(vapply(geom, function(p) inherits(p, c("POLYGON", "MULTIPOLYGON")), logical(1))))
     stop("`gazetteers$", test, "` must hold POLYGON or MULTIPOLYGON geometries")
   rings <- rings_from_sfc(geom)
+  # Coordinates beyond the globe mean a projected layer whose CRS carries no
+  # EPSG code.
+  if (!all(is.finite(rings$x) & is.finite(rings$y)) || any(abs(rings$x) > 180 + 1e-6) || any(abs(rings$y) > 90 + 1e-6))
+    stop("`gazetteers$", test, "` must be in longitude and latitude (EPSG:4326); ",
+         "its coordinates lie outside [-180, 180] x [-90, 90]", call. = FALSE)
   features <- if (test == "country_mismatch") gazetteer_codes(d) else data.frame(id = seq_along(geom))
   list(x = as.integer(round(rings$x * 1e7)), y = as.integer(round(rings$y * 1e7)),
        ring_start = rings$ring_start, ring_feature = rings$ring_feature, features = features)
