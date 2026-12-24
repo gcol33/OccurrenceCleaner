@@ -16,11 +16,18 @@ stream_units <- function(x) {
     sort(fs)
   }))
   if (!length(files)) stop("no files found under ", paste(x, collapse = ", "))
-  # A unit is named after its file; files of the same name (in different
-  # directories, or with different extensions) get a number, in input order,
-  # so each unit has its own parts and marker.
-  unit_names <- make.unique(tools::file_path_sans_ext(basename(files)), sep = "-")
-  Map(path_unit, files, unit_names, USE.NAMES = FALSE)
+  Map(path_unit, files, unit_names(files), USE.NAMES = FALSE)
+}
+
+# A unit is named after its file; files of the same name (in different
+# directories, or with different extensions) get a number, in input order,
+# so each unit has its own parts and marker. Names that differ only in case
+# count as the same name: their parts would be one file on a file system that
+# ignores case.
+unit_names <- function(files) {
+  base <- tools::file_path_sans_ext(basename(files))
+  numbered <- make.unique(tolower(base), sep = "-")
+  paste0(base, substring(numbered, nchar(base) + 1L))
 }
 
 # The unit of one input file.

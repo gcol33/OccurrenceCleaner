@@ -220,7 +220,14 @@ test_that("input files of the same name, or with a shared name prefix, keep thei
   want <- flag_occurrences(rbind(d1, d2), tests = c("invalid", "zero"))
   expect_identical(got$gbifid, want$gbifid)
   expect_identical(got$flags, want$flags)
-  # a file whose name is another file's name plus a hyphen and more
+  # names that differ only in case
+  src <- tempfile("src"); dir.create(file.path(src, "a"), recursive = TRUE); dir.create(file.path(src, "b"))
+  vectra::write_vtr(d1, file.path(src, "a", "Part.vtr"))
+  vectra::write_vtr(d2, file.path(src, "b", "part.vtr"))
+  res <- flag_occurrences(src, tests = c("invalid", "zero"), out = tempfile("out"), verbose = FALSE)
+  expect_identical(res$units, c("Part", "part-1"))
+  expect_identical(vectra::collect(flagged_table(res))$gbifid, c(d1$gbifid, d2$gbifid))
+  expect_identical(unit_names(c("a/x.vtr", "b/X.csv", "x-1.vtr", "c/x.vtr")), c("x", "X-2", "x-1", "x-3"))
   src <- tempfile("src"); dir.create(src)
   vectra::write_vtr(d1, file.path(src, "x-2.vtr"))
   vectra::write_vtr(d2, file.path(src, "x.vtr"))
