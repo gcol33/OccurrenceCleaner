@@ -137,7 +137,9 @@ keeps its buckets and results in \code{out/.group}.
 The input is either a data frame, or an on-disk table streamed in chunks: a
 \code{vectra_node} (from \code{vectra::tbl_parquet()}, \code{vectra::tbl_csv()},
 \code{vectra::tbl()}), a path to a Parquet file or directory of Parquet parts
-(such as a GBIF snapshot), or a path to a \code{.vtr} or delimited text file. For
+(such as a GBIF snapshot), or a path to a \code{.vtr} or delimited text file. A
+\code{.csv} file is read as comma-separated, a \code{.tsv} or \code{.txt} file as
+tab-separated, each also gzip-compressed with \code{.gz} appended. For
 a directory each file is one resumable unit of work; the return follows the
 input, see Value.
 }

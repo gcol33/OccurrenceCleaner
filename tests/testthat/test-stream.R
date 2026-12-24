@@ -249,3 +249,27 @@ test_that("a keep column that is also the id column is written once", {
                           columns = occ_columns(id = "gbifid"), verbose = FALSE)
   expect_identical(names(vectra::collect(flagged_table(res))), c("gbifid", "kingdom", "flags"))
 })
+
+test_that("delimited text is read by its extension, with and without gzip", {
+  skip_if_not_installed("vectra")
+  x <- data.frame(gbifID = 1:3, decimalLongitude = c(0, 12.58, 16.37), decimalLatitude = c(0, 55.67, 48.21))
+  dir <- tempfile("txt"); dir.create(dir)
+  write_text <- function(name, sep) {
+    path <- file.path(dir, name)
+    con <- if (grepl("[.]gz$", name)) gzfile(path, "w") else file(path, "w")
+    utils::write.table(x, con, sep = sep, row.names = FALSE, quote = FALSE)
+    close(con)
+    path
+  }
+  files <- c(write_text("a.txt", "\t"), write_text("b.txt.gz", "\t"), write_text("c.tsv", "\t"),
+             write_text("d.tsv.gz", "\t"), write_text("E.TSV", "\t"), write_text("f.csv", ","),
+             write_text("g.csv.gz", ","))
+  for (f in files) expect_identical(table_names(open_table(f)), names(x), info = basename(f))
+  expect_identical(text_delim("x.TXT.gz"), "\t")
+  expect_identical(text_delim("x.csv"), ",")
+  res <- flag_occurrences(files[2], tests = "zero", out = tempfile("out"), verbose = FALSE)
+  expect_identical(has_flag(vectra::collect(flagged_table(res))$flags, "zero"), c(TRUE, FALSE, FALSE))
+  upper <- file.path(dir, "h.TXT.GZ")
+  file.copy(files[2], upper)
+  expect_error(open_table(upper), "lower-case .gz")
+})

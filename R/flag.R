@@ -21,7 +21,9 @@
 #' The input is either a data frame, or an on-disk table streamed in chunks: a
 #' `vectra_node` (from `vectra::tbl_parquet()`, `vectra::tbl_csv()`,
 #' `vectra::tbl()`), a path to a Parquet file or directory of Parquet parts
-#' (such as a GBIF snapshot), or a path to a `.vtr` or delimited text file. For
+#' (such as a GBIF snapshot), or a path to a `.vtr` or delimited text file. A
+#' `.csv` file is read as comma-separated, a `.tsv` or `.txt` file as
+#' tab-separated, each also gzip-compressed with `.gz` appended. For
 #' a directory each file is one resumable unit of work; the return follows the
 #' input, see Value.
 #'

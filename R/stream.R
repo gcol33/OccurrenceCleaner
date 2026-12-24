@@ -58,11 +58,21 @@ table_names <- function(node) names(vectra::collect(vectra::slice_head(node, n =
 # the tests use.
 project <- function(node, cols) do.call(vectra::select, c(list(node), lapply(unique(cols), as.name)))
 
+# The delimiter of a delimited text file, from its extension without a
+# trailing .gz: a tab for .tsv and .txt, a comma otherwise.
+text_delim <- function(f) {
+  ext <- tolower(tools::file_ext(sub("[.]gz$", "", f, ignore.case = TRUE)))
+  if (ext %in% c("tsv", "txt")) "\t" else ","
+}
+
+# A .vtr file, a delimited text file (optionally gzip-compressed) or a
+# Parquet file as a vectra node. vectra recognises gzip by a lower-case .gz.
 open_table <- function(f) {
   ext <- tolower(tools::file_ext(f))
   if (ext == "vtr") return(vectra::tbl(f))
-  if (ext %in% c("csv", "gz")) return(vectra::tbl_csv(f, delim = if (grepl("[.]tsv([.]gz)?$", f)) "\t" else ","))
-  if (ext %in% c("tsv", "txt")) return(vectra::tbl_csv(f, delim = "\t"))
+  if (ext == "gz" && !endsWith(f, ".gz"))
+    stop("gzip-compressed input needs a lower-case .gz extension: ", f, call. = FALSE)
+  if (ext %in% c("csv", "tsv", "txt", "gz")) return(vectra::tbl_csv(f, delim = text_delim(f)))
   vectra::tbl_parquet(f)
 }
 
