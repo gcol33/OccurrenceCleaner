@@ -273,3 +273,13 @@ test_that("delimited text is read by its extension, with and without gzip", {
   file.copy(files[2], upper)
   expect_error(open_table(upper), "lower-case .gz")
 })
+
+test_that("row counts are written in full", {
+  skip_if_not_installed("vectra")
+  src <- tempfile(fileext = ".vtr")
+  vectra::write_vtr(data.frame(gbifid = as.character(1:100000), decimallongitude = 1, decimallatitude = 1), src)
+  out <- tempfile("out")
+  expect_message(res <- flag_occurrences(src, tests = "zero", out = out), "100,000 rows in")
+  expect_output(print(res), "100,000 records")
+  expect_message(flag_occurrences(src, tests = "zero", out = out), "done \\(100,000 rows\\)")
+})

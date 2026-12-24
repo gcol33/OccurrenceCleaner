@@ -157,9 +157,13 @@ parts_compact <- function(p) {
 # the bits of one block at a time.
 .hit_block <- 1048576
 
+# Row numbers first..first+n-1 within a unit. They are doubles: one input
+# file can hold more rows than an integer counts.
+chunk_rows <- function(first, n) as.double(first) + seq_len(n) - 1
+
 hits_add <- function(h, unit, row, test) {
   if (!length(row)) return(invisible())
-  parts_add(h, data.frame(row = as.integer(row), bits = rep(flag_mask(test), length(row))),
+  parts_add(h, data.frame(row = as.double(row), bits = rep(flag_mask(test), length(row))),
             paste0(unit, "-", (row - 1) %/% .hit_block))
 }
 
@@ -176,7 +180,7 @@ hits_reader <- function(h) {
 hits_lookup <- function(r, u, first, n) {
   bits <- integer(n)
   if (!length(r$keys) || !n) return(bits)
-  rows <- first + seq_len(n) - 1L
+  rows <- chunk_rows(first, n)
   blocks <- unique((rows - 1) %/% .hit_block)
   keys <- paste0(u, "-", blocks)
   r$cache <- r$cache[intersect(names(r$cache), keys)]
@@ -184,8 +188,8 @@ hits_lookup <- function(r, u, first, n) {
     if (is.null(r$cache[[k]])) {
       d <- parts_read(r$h, k)
       d <- d[!duplicated(d), , drop = FALSE]
-      s <- rowsum(d$bits, d$row)
-      r$cache[[k]] <- list(row = as.integer(rownames(s)), bits = as.integer(s[, 1]))
+      row <- unique(d$row)
+      r$cache[[k]] <- list(row = row, bits = as.integer(rowsum(d$bits, match(d$row, row), reorder = FALSE)[, 1]))
     }
     e <- r$cache[[k]]
     m <- match(rows, e$row)

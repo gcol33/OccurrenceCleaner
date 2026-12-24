@@ -86,3 +86,20 @@ test_that("a rule's tests are counted when `tests` leaves them out", {
   expect_identical(s$test, c("zero", "sea", "(any)"))
   expect_identical(s$flagged, c(sum(f$flag_zero), sum(f$flag_sea), sum(f$flag_zero | f$flag_sea)))
 })
+
+test_that("counts beyond the integer range are summed exactly", {
+  a <- data.frame(kingdom = c("A", "B"), n = c(2000000000L, 5L), flagged_zero = c(1500000000L, 1L),
+                  removed_all = c(1500000000L, 1L), only_all_zero = c(1500000000L, 1L))
+  m <- merge_tally(a, a)
+  expect_identical(m$n, c(4e9, 10))
+  t <- finish_tally(m, "kingdom", NULL, list(all = "zero"))
+  expect_identical(t$n, c(4e9, 10))
+  expect_identical(t$kept_all, c(1e9, 8))
+  expect_output(print(t), "4,000,000,010 records")
+  # without groups
+  expect_identical(merge_tally(a[1, -1], a[1, -1])$n, 4e9)
+  # counts that fit stay integers
+  small <- finish_tally(merge_tally(a[2, ], a[2, ]), "kingdom", NULL, list(all = "zero"))
+  expect_identical(small$n, 10L)
+  expect_identical(small$kept_all, 8L)
+})

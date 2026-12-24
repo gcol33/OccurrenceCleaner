@@ -91,7 +91,7 @@ summary.occ_tally <- function(object, ...) {
 print.occ_flags <- function(x, n = 10L, ...) {
   if (!"flags" %in% names(x)) return(NextMethod())
   tests <- flagged_tests(x)
-  cat("<occ_flags> ", format(nrow(x), big.mark = ","), " records, ", length(tests), " tests", sep = "")
+  cat("<occ_flags> ", format_count(nrow(x)), " records, ", length(tests), " tests", sep = "")
   ref <- reference_short(attr(x, "occ_reference"))
   if (!is.null(ref)) cat(", reference ", ref, sep = "")
   cat("\n")
@@ -105,7 +105,7 @@ print.occ_flags <- function(x, n = 10L, ...) {
   }, "")
   print(d, ...)
   if (nrow(x) > n)
-    cat("# ... ", format(nrow(x) - n, big.mark = ","), " more records; summary() for the share each test flags\n", sep = "")
+    cat("# ... ", format_count(nrow(x) - n), " more records; summary() for the share each test flags\n", sep = "")
   invisible(x)
 }
 
@@ -114,7 +114,7 @@ print.occ_tally <- function(x, ...) {
   rules <- attr(x, "occ_rules")
   if (is.null(rules) || !all(paste0("removed_", names(rules)) %in% names(x))) return(NextMethod())
   by <- attr(x, "occ_by") %||% character()
-  cat("<occ_tally> ", format(sum(x$n), big.mark = ","), " records", sep = "")
+  cat("<occ_tally> ", format_count(sum(as.double(x$n))), " records", sep = "")
   if (length(by)) cat(" in ", nrow(x), " groups of ", paste(by, collapse = ", "), sep = "")
   cat(", rules: ", paste(names(rules), collapse = ", "), "\n", sep = "")
   keep <- c(by, "n", paste0(c("removed_", "kept_"), rep(names(rules), each = 2L)))
@@ -129,12 +129,12 @@ print.occ_summary <- function(x, digits = 2, ...) {
   total <- if (all(c("rule", "test", "n", "flagged", "pct") %in% names(x))) x[x$test == "(any)", , drop = FALSE]
   if (!is.null(total) && nrow(total)) {
     n_all <- sum(total$n[total$rule == total$rule[1]])
-    cat("<occ_summary> ", format(n_all, big.mark = ","), " records", sep = "")
+    cat("<occ_summary> ", format_count(n_all), " records", sep = "")
     if (length(by)) cat(", grouped by ", paste(by, collapse = ", "), sep = "")
     cat("\n")
     if (!length(by)) {
       for (i in seq_len(nrow(total)))
-        cat("  rule ", total$rule[i], ": removes ", format(total$flagged[i], big.mark = ","), " (",
+        cat("  rule ", total$rule[i], ": removes ", format_count(total$flagged[i]), " (",
             format(round(total$pct[i], digits), nsmall = digits), " %)\n", sep = "")
     }
   }
@@ -250,7 +250,7 @@ plot_share_bars <- function(d, total, rule) {
   graphics::axis(2, at = mid, labels = d$test, las = 1, tick = FALSE, gap.axis = -1, line = -0.6)
   graphics::text(d$pct, mid, share_label(d$pct), pos = 4, xpd = TRUE)
   plot_title(sprintf("rule %s removes %s %% of %s records", rule, share_label(total$pct[1]),
-                     format(total$n[1], big.mark = ",")))
+                     format_count(total$n[1])))
   graphics::legend("bottomright", c("flagged", "only reason"), fill = c(.col_flagged, .col_only),
                    border = NA, bty = "n")
 }
@@ -309,7 +309,7 @@ plot_flag_map <- function(lon, lat, removed, rule, xlim = NULL, ylim = NULL) {
   graphics::axis(2, ticks(yr, 90), las = 1)
   graphics::box(col = .col_map)
   plot_title(sprintf("rule %s: %s of %s records removed", rule,
-                     format(sum(removed & ok), big.mark = ","), format(sum(ok), big.mark = ",")))
+                     format_count(sum(removed & ok)), format_count(sum(ok))))
   graphics::legend("bottomleft", c("kept", "removed"), pch = 16, col = c(.col_map, .col_map_removed),
                    bty = "n")
 }

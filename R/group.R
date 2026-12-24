@@ -314,21 +314,22 @@ ddmm_corner <- function(cell, ms) {
 
 # Layout of the checkpointed state of the group stage; a state of another
 # layout is not resumed.
-.group_state_format <- 2L
+.group_state_format <- 3L
 
 # Iterate over every chunk of the units in `which`; f(chunk, unit index, first
-# row). On-disk units are read with the columns in `cols` only.
+# row). The first row is a double, see chunk_rows(). On-disk units are read
+# with the columns in `cols` only.
 each_chunk <- function(units, f, cols, which = seq_along(units)) {
   for (u in which) {
     src <- units[[u]]$open()
     if (is.data.frame(src)) {
-      f(src, u, 1L)
+      f(src, u, 1)
     } else {
       if (isTRUE(units[[u]]$reopen)) src <- project(src, unlist(cols))
       vectra::collect_chunked(src, function(acc, chunk) {
         f(chunk, u, acc)
         acc + nrow(chunk)
-      }, .init = 1L)
+      }, .init = 1)
     }
   }
   invisible(NULL)
@@ -583,7 +584,7 @@ group_pass <- function(units, cfg, cols, dir = NULL, checkpoint_secs = 300, verb
   size_steps()
   nb <- st$n_buckets
   run_pass("pass1", "decide_duplicate", function(chunk, u, first) {
-    rows <- first + seq_len(nrow(chunk)) - 1L
+    rows <- chunk_rows(first, nrow(chunk))
     if (is.null(cols$lon) || is.null(cols$lat)) {
       lon <- lat <- rep(NA_real_, nrow(chunk))
       ok <- rep(FALSE, nrow(chunk))

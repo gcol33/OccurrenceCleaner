@@ -406,6 +406,31 @@ test_that("the grouped tests run on a data frame without rows", {
   expect_identical(f$flag_duplicate, logical())
 })
 
+test_that("rows beyond the integer range keep their group flags", {
+  expect_identical(chunk_rows(2^31, 3L), 2^31 + 0:2)
+  expect_type(chunk_rows(1L, 2L), "double")
+  first <- NULL
+  each_chunk(list(list(open = function() data.frame(a = 1:2))), function(chunk, u, f) first <<- f, cols = NULL)
+  expect_type(first, "double")
+  # in memory and through the .vtr files of a store on disk
+  for (dir in list(NULL, tempfile("hits"))) {
+    h <- new_parts(dir, "h")
+    hits_add(h, 1, c(5, 2^31 + 5, 2^31 + 5, 2^33), c("duplicate"))
+    hits_add(h, 1, 2^31 + 5, "outlier")
+    reader <- hits_reader(h)
+    expect_identical(hits_lookup(reader, 1, 2^31 + 1, 8L),
+                     replace(integer(8), 5L, flag_mask(c("duplicate", "outlier"))))
+    expect_identical(which(hits_lookup(reader, 1, 2^33 - 2, 4L) != 0L), 3L)
+    expect_identical(which(hits_lookup(reader, 1, 1, 10L) != 0L), 5L)
+    expect_identical(sum(hits_lookup(reader, 2, 2^31 + 1, 8L)), 0L)
+  }
+  # a bucket store returns the rows it was given
+  p <- new_parts(tempfile("rows"), "b")
+  parts_add(p, data.frame(unit = 1, row = c(7, 2^31 + 7, 2^40)), c(0, 0, 0))
+  expect_identical(parts_keys(p), "0")
+  expect_identical(parts_read(p, "0")$row, c(7, 2^31 + 7, 2^40))
+})
+
 test_that("a record with invalid coordinates takes no part in the spatiotemporal test", {
   set.seed(1)
   x <- data.frame(accepted_name = "A", lng = c(runif(20, 0, 5), 3), lat = c(runif(20, 40, 45), 42),

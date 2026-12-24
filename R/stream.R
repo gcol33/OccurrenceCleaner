@@ -117,7 +117,7 @@ flag_stream <- function(x, cfg, out, keep, part_rows, resume, verbose, workers =
     if (resume && file.exists(done_markers[ui])) {
       info <- readRDS(done_markers[ui])
       progress_credit(progress, if (is.null(rows)) unit_bytes(units[ui]) else info$n)
-      if (verbose) message(units[[ui]]$name, ": done (", info$n, " rows), skipped")
+      if (verbose) message(units[[ui]]$name, ": done (", format_count(info$n), " rows), skipped")
     } else {
       todo <- c(todo, ui)
     }
@@ -125,7 +125,7 @@ flag_stream <- function(x, cfg, out, keep, part_rows, resume, verbose, workers =
   # Units count as items of the record step when their rows are not counted.
   tick_unit <- function(ui, info) {
     if (is.null(rows)) progress_tick(progress, unit_bytes(units[ui]))
-    if (verbose) message(units[[ui]]$name, ": ", info$n, " rows in ", length(info$parts), " part(s) [",
+    if (verbose) message(units[[ui]]$name, ": ", format_count(info$n), " rows in ", length(info$parts), " part(s) [",
                          format(round(info$secs, 1)), " s]")
   }
   if (workers > 1L && length(todo) > 1L && all(vapply(units, `[[`, TRUE, "reopen"))) {
@@ -193,7 +193,7 @@ flag_unit <- function(u, ui, cfg, out, keep, part_rows, group, verbose, tick = N
       acc$id <- rc$id
     }
     r <- flag_chunk(chunk, acc$cfg, acc$cols)
-    if (!is.null(group)) r$flags <- bitwOr(r$flags, group_bits(group, chunk, ui, acc$n + 1L, acc$cols, reader))
+    if (!is.null(group)) r$flags <- bitwOr(r$flags, group_bits(group, chunk, ui, acc$n + 1, acc$cols, reader))
     o <- chunk[, unique(c(acc$id, keep)), drop = FALSE]
     o$flags <- r$flags
     acc$buf[[length(acc$buf) + 1L]] <- o
@@ -364,9 +364,9 @@ repair_duplicates <- function(out, x, checkpoint_secs = 300, verbose = TRUE) {
     }
     info <- readRDS(file.path(out, paste0(name, ".done")))
     n_in <- rows[ui]
-    if (info$n != n_in) stop("unit ", name, " has ", n_in, " input rows but ", info$n, " flagged rows")
+    if (info$n != n_in) stop("unit ", name, " has ", format_count(n_in), " input rows but ", format_count(info$n), " flagged rows")
     reader <- hits_reader(g$hits)
-    first <- 1L
+    first <- 1
     for (p in file.path(out, info$parts)) {
       d <- as.data.frame(vectra::collect(vectra::tbl(p)))
       bits <- hits_lookup(reader, ui, first, nrow(d))
@@ -402,7 +402,7 @@ flush_part <- function(acc, out, name) {
 
 #' @export
 print.occ_flagged <- function(x, ...) {
-  cat("<occ_flagged> ", format(x$n, big.mark = ","), " records in ", length(x$parts), " part(s)\n", sep = "")
+  cat("<occ_flagged> ", format_count(x$n), " records in ", length(x$parts), " part(s)\n", sep = "")
   cat("  out:       ", x$out, "\n", sep = "")
   cat("  tests:     ", paste(x$tests, collapse = ", "), "\n", sep = "")
   absent <- unavailable_summary(x$test_plan)

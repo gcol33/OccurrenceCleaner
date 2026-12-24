@@ -23,7 +23,9 @@
 #'   was run), one column `flagged_<test>` per test, per rule `removed_<rule>`
 #'   and `kept_<rule>`, and per rule and test of the rule `only_<rule>_<test>`:
 #'   the records that test is the sole reason the rule removes. The attribute
-#'   `occ_rules` lists the rules and `occ_by` the grouping columns.
+#'   `occ_rules` lists the rules and `occ_by` the grouping columns. Counts
+#'   are integers, or doubles in a column where a count exceeds the integer
+#'   range (above 2,147,483,647 records in one group).
 #'   [summary()][summary.occ_tally] turns the counts into percentages and
 #'   [plot()][plot.occ_tally] draws them.
 #' @examples
@@ -152,18 +154,31 @@ tally_chunk <- function(d, by, rules, bins, tests) {
   cbind(out, as.data.frame(counts))
 }
 
+# The count columns of a tally.
+count_columns <- function(t) intersect(names(t), c("n", "n_valid", grep("^(flagged|removed|only)_", names(t), value = TRUE)))
+
 merge_tally <- function(a, b) {
   if (is.null(a)) return(b)
   both <- rbind(a, b)
-  cnt <- intersect(names(both), c("n", "n_valid", grep("^(flagged|removed|only)_", names(both), value = TRUE)))
+  cnt <- count_columns(both)
   key_cols <- setdiff(names(both), cnt)
-  if (!length(key_cols)) return(as.data.frame(lapply(both, sum)))
+  # Counts are summed as doubles: a group of a large table can hold more
+  # records than an integer counts.
+  both[cnt] <- lapply(both[cnt], as.double)
+  if (!length(key_cols)) return(narrow_counts(as.data.frame(lapply(both, sum))))
   g <- key_groups(both[key_cols])
   out <- both[!duplicated(g), key_cols, drop = FALSE]
   sums <- rowsum(as.matrix(both[cnt]), g, reorder = FALSE)
   out <- cbind(out, as.data.frame(sums))
   rownames(out) <- NULL
-  out
+  narrow_counts(out)
+}
+
+# Count columns as integers wherever every count of the column fits in one.
+narrow_counts <- function(t) {
+  for (k in count_columns(t))
+    if (is.double(t[[k]]) && all(t[[k]] <= .Machine$integer.max)) t[[k]] <- as.integer(t[[k]])
+  t
 }
 
 finish_tally <- function(t, by, bins, rules) {
