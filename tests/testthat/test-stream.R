@@ -205,3 +205,40 @@ test_that("a slice of the GBIF snapshot streams through tbl_parquet", {
                    rules = list(cc = c("zero", "equal", "capital", "centroid", "institution", "gbif_headquarters", "sea")))
   expect_identical(sum(t$n), as.integer(res$n))
 })
+
+test_that("input files of the same name, or with a shared name prefix, keep their own parts", {
+  skip_if_not_installed("vectra")
+  d1 <- make_table(40, 1); d2 <- make_table(30, 2); d3 <- make_table(20, 3)
+  # the same file name in two directories
+  src <- tempfile("src"); dir.create(file.path(src, "a"), recursive = TRUE); dir.create(file.path(src, "b"))
+  vectra::write_vtr(d1, file.path(src, "a", "part.vtr"))
+  vectra::write_vtr(d2, file.path(src, "b", "part.vtr"))
+  res <- flag_occurrences(src, tests = c("invalid", "zero"), out = tempfile("out"), verbose = FALSE)
+  expect_identical(res$units, c("part", "part-1"))
+  expect_identical(res$n, 70)
+  got <- vectra::collect(flagged_table(res))
+  want <- flag_occurrences(rbind(d1, d2), tests = c("invalid", "zero"))
+  expect_identical(got$gbifid, want$gbifid)
+  expect_identical(got$flags, want$flags)
+  # a file whose name is another file's name plus a hyphen and more
+  src <- tempfile("src"); dir.create(src)
+  vectra::write_vtr(d1, file.path(src, "x-2.vtr"))
+  vectra::write_vtr(d2, file.path(src, "x.vtr"))
+  vectra::write_vtr(d3, file.path(src, "x-2-0001.vtr"))
+  out <- tempfile("out")
+  res <- flag_occurrences(src, tests = c("invalid", "zero"), out = out, verbose = FALSE)
+  expect_true(all(file.exists(file.path(out, res$parts))))
+  got <- vectra::collect(flagged_table(res))
+  want <- flag_occurrences(rbind(d3, d1, d2), tests = c("invalid", "zero"))
+  expect_identical(got$gbifid, want$gbifid)
+  expect_identical(got$flags, want$flags)
+})
+
+test_that("a keep column that is also the id column is written once", {
+  skip_if_not_installed("vectra")
+  src <- tempfile(fileext = ".vtr")
+  vectra::write_vtr(make_table(30, 1), src)
+  res <- flag_occurrences(src, tests = "zero", out = tempfile("out"), keep = c("gbifid", "kingdom"),
+                          columns = occ_columns(id = "gbifid"), verbose = FALSE)
+  expect_identical(names(vectra::collect(flagged_table(res))), c("gbifid", "kingdom", "flags"))
+})

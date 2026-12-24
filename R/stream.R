@@ -16,14 +16,25 @@ stream_units <- function(x) {
     sort(fs)
   }))
   if (!length(files)) stop("no files found under ", paste(x, collapse = ", "))
-  lapply(files, path_unit)
+  # A unit is named after its file; files of the same name (in different
+  # directories, or with different extensions) get a number, in input order,
+  # so each unit has its own parts and marker.
+  unit_names <- make.unique(tools::file_path_sans_ext(basename(files)), sep = "-")
+  Map(path_unit, files, unit_names, USE.NAMES = FALSE)
 }
 
 # The unit of one input file.
-path_unit <- function(f) {
+path_unit <- function(f, name) {
   force(f)
-  list(name = tools::file_path_sans_ext(basename(f)), path = normalizePath(f), open = function() open_table(f),
-       reopen = TRUE)
+  list(name = name, path = normalizePath(f), open = function() open_table(f), reopen = TRUE)
+}
+
+# The part files of unit `name` in `out`: part-<name>-<number>.vtr. The name is
+# compared as text, so a unit whose name starts with another unit's name and
+# a hyphen keeps its parts.
+unit_parts <- function(out, name) {
+  files <- list.files(out, "^part-.*-[0-9]+[.]vtr$")
+  file.path(out, files[sub("-[0-9]+[.]vtr$", "", files) == paste0("part-", name)])
 }
 
 # Whether the rows of a unit are read from the table metadata rather than
@@ -135,7 +146,7 @@ flag_stream <- function(x, cfg, out, keep, part_rows, resume, verbose, workers =
 # configuration of `units` then. Returns the rows, the parts, the seconds
 # taken and the configuration.
 flag_unit <- function(u, ui, cfg, out, keep, part_rows, group, verbose, tick = NULL, units = list(u)) {
-  unlink(list.files(out, paste0("^part-", u$name, "-"), full.names = TRUE))
+  unlink(unit_parts(out, u$name))
   t0 <- Sys.time()
   resolve <- function(avail, cfg) {
     check_stream_columns(avail, keep, cfg$duplicate_by)
@@ -166,7 +177,7 @@ flag_unit <- function(u, ui, cfg, out, keep, part_rows, group, verbose, tick = N
     }
     r <- flag_chunk(chunk, acc$cfg, acc$cols)
     if (!is.null(group)) r$flags <- bitwOr(r$flags, group_bits(group, chunk, ui, acc$n + 1L, acc$cols, reader))
-    o <- chunk[, c(acc$id, keep), drop = FALSE]
+    o <- chunk[, unique(c(acc$id, keep)), drop = FALSE]
     o$flags <- r$flags
     acc$buf[[length(acc$buf) + 1L]] <- o
     acc$n_buf <- acc$n_buf + nrow(o)
@@ -210,7 +221,7 @@ record_pass_workers <- function(units, todo, cfg, out, keep, part_rows, group, w
   parallel::clusterCall(cl, worker_setup, ctx)
   batch <- workers * 8L
   for (b in split(todo, ceiling(seq_along(todo) / batch))) {
-    res <- parallel::clusterApplyLB(cl, lapply(b, function(ui) list(path = units[[ui]]$path, ui = ui)), worker_unit)
+    res <- parallel::clusterApplyLB(cl, lapply(b, function(ui) list(path = units[[ui]]$path, name = units[[ui]]$name, ui = ui)), worker_unit)
     for (i in seq_along(b)) {
       if (!is.null(rows)) progress_tick(progress, res[[i]]$n)
       tick_unit(b[i], res[[i]])
@@ -233,7 +244,7 @@ worker_setup <- function(ctx) {
 # Run in a worker process: one input file, the ui-th unit of the run.
 worker_unit <- function(task) {
   ctx <- .occ_cache$worker
-  info <- flag_unit(path_unit(task$path), task$ui, ctx$cfg, ctx$out, ctx$keep, ctx$part_rows, ctx$group,
+  info <- flag_unit(path_unit(task$path, task$name), task$ui, ctx$cfg, ctx$out, ctx$keep, ctx$part_rows, ctx$group,
                     verbose = FALSE)
   info$cfg <- NULL
   info
