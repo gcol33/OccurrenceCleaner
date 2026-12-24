@@ -563,7 +563,8 @@ group_pass <- function(units, cfg, cols, dir = NULL, checkpoint_secs = 300, verb
         }
       }
     }
-    if (length(want_ds)) ds_pass0(ds, as.character(chunk[[cols$dataset]]), lon, lat, ok)
+    if (length(want_ds)) ds_pass0(ds, as.character(chunk[[cols$dataset]]), lon, lat, ok,
+                                   ceiling(s$dataset_rounded$min_unique_ds_size))
   })
 
   # Pass 1: rows of small species, of taxa and duplicate keys into buckets;
@@ -589,7 +590,7 @@ group_pass <- function(units, cfg, cols, dir = NULL, checkpoint_secs = 300, verb
     }
     if (want_dup) {
       h <- cpp_key_hash(duplicate_key(chunk, cols, cfg, lon, lat))
-      d <- data.frame(unit = u, row = rows, h1 = h$h1, h2 = h$h2, h3 = h$h3, h4 = h$h4)[ok, , drop = FALSE]
+      d <- data.frame(unit = rep(u, length(rows)), row = rows, h1 = h$h1, h2 = h$h2, h3 = h$h3, h4 = h$h4)[ok, , drop = FALSE]
       parts_add(stores$dup, d, d$h1 %% nb)
     }
     if (want_outlier) {
@@ -788,10 +789,14 @@ first_unique <- function(prev, m, k) {
 
 valid_coords <- function(lon, lat) cpp_valid_coords(lon, lat)
 
-# Dataset accumulators. Pass 0: coordinate ranges and up to min_unique_ds_size
-# distinct coordinates; pass 1: filled ddmm cells and histogram counts.
-ds_pass0 <- function(ds, key, lon, lat, ok) {
-  ok <- ok & !is.na(key)
+# Dataset accumulators. Pass 0: coordinate ranges and up to `n_unique`
+# (min_unique_ds_size) distinct coordinates; pass 1: filled ddmm cells and
+# histogram counts. A record with a missing or empty dataset key belongs to
+# no dataset.
+has_dataset <- function(key) !is.na(key) & nzchar(key)
+
+ds_pass0 <- function(ds, key, lon, lat, ok, n_unique) {
+  ok <- ok & has_dataset(key)
   if (!any(ok)) return(invisible())
   rows <- split(which(ok), key[ok])
   for (k in names(rows)) {
@@ -801,14 +806,14 @@ ds_pass0 <- function(ds, key, lon, lat, ok) {
     r <- c(min(x), max(x), min(y), max(y), min(abs(x)), max(abs(x)), min(abs(y)), max(abs(y)))
     if (!is.null(e)) r <- c(min(e$r[1], r[1]), max(e$r[2], r[2]), min(e$r[3], r[3]), max(e$r[4], r[4]),
                             min(e$r[5], r[5]), max(e$r[6], r[6]), min(e$r[7], r[7]), max(e$r[8], r[8]))
-    pts <- first_unique(if (!is.null(e)) e$pts, cbind(x, y), 4L)
+    pts <- first_unique(if (!is.null(e)) e$pts, cbind(x, y), n_unique)
     ds[[k]] <- list(r = r, pts = pts, n = 0, n06 = 0, flon = NULL, flat = NULL)
   }
   invisible()
 }
 
 ds_pass1 <- function(ds, filled, key, lon, lat, ok, s) {
-  ok <- ok & !is.na(key)
+  ok <- ok & has_dataset(key)
   if (!any(ok)) return(invisible())
   ms <- s$dataset_ddmm$mat_size
   cell <- rep(NA_integer_, length(key))

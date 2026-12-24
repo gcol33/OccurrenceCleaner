@@ -371,3 +371,37 @@ test_that("country areas are close to the surveyed areas", {
   expect_equal(unname(a["DE"]), 357022, tolerance = 0.01)
   expect_lt(unname(a["ZA"]), 1221037 * 1.01)
 })
+
+test_that("dataset_rounded tests datasets of min_unique_ds_size distinct coordinates above the default", {
+  set.seed(2)
+  y <- data.frame(datasetKey = rep(c("big", "grid"), c(400, 400)),
+                  decimalLongitude = c(runif(400, 0, 20), round(runif(400, 0, 20) * 2) / 2 + 0.01),
+                  decimalLatitude = c(runif(400, 0, 20), round(runif(400, 30, 50) * 2) / 2 + 0.01))
+  flagged <- function(k) {
+    f <- flag_occurrences(y, tests = "dataset_rounded", settings = list(dataset_rounded = list(min_unique_ds_size = k)))
+    c(tapply(f$flag_dataset_rounded, y$datasetKey, all))
+  }
+  expect_identical(flagged(4), c(big = FALSE, grid = TRUE))
+  expect_identical(flagged(10), c(big = FALSE, grid = TRUE))
+  # the grid has 41 x 41 distinct coordinates at most
+  expect_identical(flagged(5000), c(big = FALSE, grid = FALSE))
+})
+
+test_that("records with an empty dataset key are not flagged by the dataset tests", {
+  set.seed(2)
+  y <- data.frame(datasetKey = rep(c("", "grid", NA), c(400, 400, 5)),
+                  decimalLongitude = c(round(runif(400, 0, 20) * 2) / 2 + 0.01, round(runif(400, 0, 20) * 2) / 2 + 0.01, 1:5),
+                  decimalLatitude = c(round(runif(400, 30, 50) * 2) / 2 + 0.01, round(runif(400, 30, 50) * 2) / 2 + 0.01, 1:5))
+  f <- flag_occurrences(y, tests = c("dataset_ddmm", "dataset_rounded"))
+  expect_identical(f$flag_dataset_rounded, y$datasetKey %in% "grid")
+  expect_false(any(f$flag_dataset_ddmm[!y$datasetKey %in% "grid"]))
+})
+
+test_that("the grouped tests run on a data frame without rows", {
+  x <- data.frame(species = character(), datasetKey = character(), decimalLongitude = numeric(),
+                  decimalLatitude = numeric(), stringsAsFactors = FALSE)
+  f <- flag_occurrences(x, tests = c("invalid", "duplicate", "outlier", "dataset_ddmm", "dataset_rounded"))
+  expect_identical(nrow(f), 0L)
+  expect_identical(f$flags, integer())
+  expect_identical(f$flag_duplicate, logical())
+})
