@@ -405,3 +405,24 @@ test_that("the grouped tests run on a data frame without rows", {
   expect_identical(f$flags, integer())
   expect_identical(f$flag_duplicate, logical())
 })
+
+test_that("a record with invalid coordinates takes no part in the spatiotemporal test", {
+  set.seed(1)
+  x <- data.frame(accepted_name = "A", lng = c(runif(20, 0, 5), 3), lat = c(runif(20, 40, 45), 42),
+                  min_ma = 20, max_ma = 20)
+  cols <- occ_columns(lon = "lng", lat = "lat", species = "accepted_name")
+  run <- function(d) flag_occurrences(d, tests = c("invalid", "spatiotemporal_outlier"), columns = cols)
+  base <- run(x[1:20, ])
+  for (v in list(c(999, 42), c(200, 42), c(3, 95), c(NA, 42))) {
+    y <- x
+    y$lng[21] <- v[1]; y$lat[21] <- v[2]
+    f <- run(y)
+    expect_true(f$flag_invalid[21])
+    expect_false(f$flag_spatiotemporal_outlier[21])
+    expect_identical(f$flag_spatiotemporal_outlier[1:20], base$flag_spatiotemporal_outlier)
+  }
+  # a valid record at that distance is flagged
+  y <- x
+  y$lng[21] <- 120; y$lat[21] <- -30
+  expect_true(run(y)$flag_spatiotemporal_outlier[21])
+})

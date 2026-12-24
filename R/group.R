@@ -219,6 +219,9 @@ taxon_spatiotemporal_outlier <- function(g, s) {
   rows <- if (s$uniq_loc) which(uniq_rows(g)) else seq_len(nrow(g))
   if (length(rows) < s$size_thresh) return(rep(FALSE, nrow(g)))
   lon <- round(g$lon[rows], 1); lat <- round(g$lat[rows], 1)
+  # Coordinates that fail `invalid` count as missing.
+  bad <- !valid_coords(g$lon[rows], g$lat[rows])
+  lon[bad] <- NA_real_; lat[bad] <- NA_real_
   lo <- g$lo[rows]; hi <- g$hi[rows]
   euclid <- length(rows) >= 10000
   hit <- with_group_seed(s$seed, g$key[1], function()
