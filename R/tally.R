@@ -40,11 +40,13 @@ tally_flags <- function(x, by = NULL, rules = NULL, bins = NULL, tests = NULL) {
     run <- flagged_tests(x)
     tests <- tests %||% run
     rules <- check_rules(rules, tests, run)
+    tests <- counted_tests(tests, rules)
     return(finish_tally(tally_chunk(x, by, rules, bins, tests), by, bins, rules))
   }
   m <- read_flagged(x)
   tests <- tests %||% m$tests
   rules <- check_rules(rules, tests, m$tests)
+  tests <- counted_tests(tests, rules)
   missing <- setdiff(by, c(m$keep, m$columns$id, names(bins)))
   if (length(missing)) stop("grouping column(s) not kept in the flag output: ", paste(missing, collapse = ", "))
   acc <- NULL
@@ -78,6 +80,20 @@ check_rules <- function(rules, tests, run = tests) {
   rules <- lapply(rules, check_tests)
   check_tests_run(unlist(rules), run)
   rules
+}
+
+# The tests counted individually: those asked for, then the other tests of the
+# rules, whose shares summary() reports per rule.
+counted_tests <- function(tests, rules) unique(c(tests, unlist(rules, use.names = FALSE)))
+
+# One group per distinct combination of the key columns, as a factor with its
+# levels in order of first appearance. Each column is reduced to codes before
+# the columns are combined, so values holding the separator cannot merge two
+# combinations.
+key_groups <- function(keys) {
+  codes <- lapply(unname(keys), function(k) match(k, unique(k)))
+  id <- do.call(paste, c(codes, sep = "."))
+  factor(id, levels = unique(id))
 }
 
 # Bin labels in break order, lowest first.
@@ -117,7 +133,7 @@ group_keys <- function(d, by, bins) {
 tally_chunk <- function(d, by, rules, bins, tests) {
   keys <- group_keys(d, by, bins)
   f <- as.integer(d$flags)
-  g <- if (length(keys)) interaction(keys, drop = TRUE, lex.order = TRUE) else factor(rep("all", length(f)))
+  g <- if (length(keys)) key_groups(keys) else factor(rep("all", length(f)))
   counts <- list(n = tabulate(g, nbins = nlevels(g)))
   if ("invalid" %in% tests) counts$n_valid <- tabulate(g[!has_flag(f, "invalid")], nbins = nlevels(g))
   for (t in tests) counts[[paste0("flagged_", t)]] <- tabulate(g[has_flag(f, t)], nbins = nlevels(g))
@@ -130,8 +146,7 @@ tally_chunk <- function(d, by, rules, bins, tests) {
   }
   out <- if (length(keys)) {
     first <- !duplicated(g)
-    kd <- as.data.frame(lapply(keys, function(k) k[first]), stringsAsFactors = FALSE)
-    kd[order(g[first]), , drop = FALSE]
+    as.data.frame(lapply(keys, function(k) k[first]), stringsAsFactors = FALSE)
   } else data.frame(row.names = seq_len(nlevels(g)))
   rownames(out) <- NULL
   cbind(out, as.data.frame(counts))
@@ -143,7 +158,7 @@ merge_tally <- function(a, b) {
   cnt <- intersect(names(both), c("n", "n_valid", grep("^(flagged|removed|only)_", names(both), value = TRUE)))
   key_cols <- setdiff(names(both), cnt)
   if (!length(key_cols)) return(as.data.frame(lapply(both, sum)))
-  g <- interaction(both[key_cols], drop = TRUE, lex.order = TRUE)
+  g <- key_groups(both[key_cols])
   out <- both[!duplicated(g), key_cols, drop = FALSE]
   sums <- rowsum(as.matrix(both[cnt]), g, reorder = FALSE)
   out <- cbind(out, as.data.frame(sums))

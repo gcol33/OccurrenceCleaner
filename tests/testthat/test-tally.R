@@ -63,3 +63,26 @@ test_that("tallies merge across chunks exactly", {
   expect_error(tally_flags(data.frame(a = 1)), "flags")
   expect_error(tally_flags(f, rules = list(c("zero"))), "named list")
 })
+
+test_that("groups whose values hold a dot stay apart", {
+  x <- data.frame(k1 = c("a.b", "a", "a.b"), k2 = c("c", "b.c", "c"), flags = c(0L, flag_mask("zero"), 0L))
+  t <- tally_flags(x, by = c("k1", "k2"), tests = "zero")
+  expect_identical(t$k1, c("a", "a.b"))
+  expect_identical(t$k2, c("b.c", "c"))
+  expect_identical(t$n, c(1L, 2L))
+  expect_identical(t$flagged_zero, c(1L, 0L))
+  # and when chunk tallies are merged
+  m <- merge_tally(tally_chunk(x[1:2, ], c("k1", "k2"), list(all = "zero"), NULL, "zero"),
+                   tally_chunk(x[3, ], c("k1", "k2"), list(all = "zero"), NULL, "zero"))
+  expect_identical(m$n[m$k1 == "a.b"], 2L)
+  expect_identical(nrow(m), 2L)
+})
+
+test_that("a rule's tests are counted when `tests` leaves them out", {
+  f <- make_flagged()
+  t <- tally_flags(f, tests = "zero", rules = list(r = c("zero", "sea")))
+  expect_identical(t$flagged_sea, sum(f$flag_sea))
+  s <- summary(f, tests = "zero", rules = list(r = c("zero", "sea")))
+  expect_identical(s$test, c("zero", "sea", "(any)"))
+  expect_identical(s$flagged, c(sum(f$flag_zero), sum(f$flag_sea), sum(f$flag_zero | f$flag_sea)))
+})
