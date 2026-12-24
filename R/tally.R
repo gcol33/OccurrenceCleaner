@@ -17,10 +17,12 @@
 #'   those breaks into a factor-like character column `<name>_bin` (closed on
 #'   the left, missing values labelled `"missing"`) and added to `by`.
 #' @param tests Tests to count individually. Default: those recorded with the
-#'   flags, or every test with a set bit.
+#'   flags, or every test with a set bit. The tests of the `rules` are always
+#'   counted, so a test that a rule uses has its `flagged_<test>` column (and
+#'   `invalid` its `n_valid`) when `tests` leaves it out.
 #' @return A data frame of class `occ_tally` with the `by` columns, `n`
 #'   (records), `n_valid` (records without the `invalid` flag, when `invalid`
-#'   was run), one column `flagged_<test>` per test, per rule `removed_<rule>`
+#'   is counted), one column `flagged_<test>` per counted test, per rule `removed_<rule>`
 #'   and `kept_<rule>`, and per rule and test of the rule `only_<rule>_<test>`:
 #'   the records that test is the sole reason the rule removes. The attribute
 #'   `occ_rules` lists the rules and `occ_by` the grouping columns. Counts

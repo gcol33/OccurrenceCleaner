@@ -23,12 +23,14 @@ those breaks into a factor-like character column \verb{<name>_bin} (closed on
 the left, missing values labelled \code{"missing"}) and added to \code{by}.}
 
 \item{tests}{Tests to count individually. Default: those recorded with the
-flags, or every test with a set bit.}
+flags, or every test with a set bit. The tests of the \code{rules} are always
+counted, so a test that a rule uses has its \verb{flagged_<test>} column (and
+\code{invalid} its \code{n_valid}) when \code{tests} leaves it out.}
 }
 \value{
 A data frame of class \code{occ_tally} with the \code{by} columns, \code{n}
 (records), \code{n_valid} (records without the \code{invalid} flag, when \code{invalid}
-was run), one column \verb{flagged_<test>} per test, per rule \verb{removed_<rule>}
+is counted), one column \verb{flagged_<test>} per counted test, per rule \verb{removed_<rule>}
 and \verb{kept_<rule>}, and per rule and test of the rule \verb{only_<rule>_<test>}:
 the records that test is the sole reason the rule removes. The attribute
 \code{occ_rules} lists the rules and \code{occ_by} the grouping columns. Counts
