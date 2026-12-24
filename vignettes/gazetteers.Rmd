@@ -132,7 +132,7 @@ The third record is in territory XB with code XA, the fourth outside both territ
 
 ## Species ranges
 
-The `range` test flags records outside the range polygons of their species, such as IUCN range maps. The layer is an `sf` object with one or more polygons per species and a species column, named like the record's species column or `species`, `binomial` or `sci_name`. Each species gets an index of its own polygons, so overlapping ranges of different species do not interfere; species without a polygon are not tested:
+The `range` test flags records outside the range polygons of their species, such as IUCN range maps. The layer is an `sf` object with one or more polygons per species and a species column, named like the record's species column or `species`, `binomial` or `sci_name`. Each species gets an index of its own polygons, so overlapping ranges of different species do not interfere, and a record inside any polygon of its species is inside the range; species without a polygon are not tested:
 
 ```{r range, eval = has_sf}
 ranges <- sf::st_sf(

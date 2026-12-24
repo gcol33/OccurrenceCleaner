@@ -32,8 +32,9 @@ spaces.
 
 \section{CoordinateCleaner}{
  No equivalent; additions of this package.
-\href{https://ropensci.github.io/CoordinateCleaner/}{CoordinateCleaner}'s fossil tests (\verb{cf_*()}) test fossil ages and ranges,
-which this package does not.
+\href{https://ropensci.github.io/CoordinateCleaner/}{CoordinateCleaner}'s fossil tests (\verb{cf_*()}) test fossil ages and ranges;
+their counterparts here are \link{test_age_equal}, \link{test_age_outlier},
+\link{test_spatiotemporal_outlier} and \link{test_age_range_outlier}.
 }
 
 \examples{

@@ -40,7 +40,9 @@ over all records of its taxon is compared with the upper fence. Replicates,
 majority and seeding are as in \link{test_age_outlier}.
 }
 \section{Fields}{
- \code{lon}, \code{lat}, \code{min_age}, \code{max_age}, \code{species}.
+ \code{lon}, \code{lat}, \code{min_age}, \code{max_age}, \code{species}. A record
+with missing or invalid coordinates takes no part in the distances and is
+not flagged.
 }
 
 \section{Settings}{
@@ -52,7 +54,10 @@ with the same options and defaults as \code{age_outlier}.
  Equivalent to \code{cf_outl()} at taxon level, the
 \code{spatiotemp} test of \code{clean_fossils()}; identical flags when every range
 has zero width, and otherwise a single run can differ record by record,
-as for \code{age_outlier}.
+as for \code{age_outlier}. With a latitude outside [-90, 90] or a longitude
+outside [-360, 360] in the input, \code{cf_outl()} stops with an error, and
+it computes distances from a longitude between 180 and 360; here such a
+record carries the \code{invalid} flag only.
 }
 
 \examples{

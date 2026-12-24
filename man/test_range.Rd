@@ -27,8 +27,9 @@ columns of \code{x} unchanged. See \code{\link[=keep_unflagged]{keep_unflagged()
 Flags records that fall outside every range polygon of their species, for
 example an IUCN range map. The polygons come from \verb{gazetteers = list(range = <sf>)}: an \code{sf} object with a species column (named like the record's
 species column, \code{species}, \code{binomial} or \code{sci_name}). Species without a
-polygon are not tested. With \code{buffers = list(range = m)}, records within
-\code{m} metres of a polygon edge count as inside.
+polygon are not tested. The polygons of a species may overlap; a record
+inside any of them is inside the range. With \code{buffers = list(range = m)},
+records within \code{m} metres of a polygon edge count as inside.
 }
 \section{Fields}{
  \code{lon}, \code{lat}, \code{species}.

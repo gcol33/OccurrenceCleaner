@@ -39,7 +39,7 @@ the 1:110 million layer, including the Azores and Reunion.
 \code{land_scale = 50} here); identical flags on
 the same layer. \href{https://ropensci.github.io/CoordinateCleaner/}{CoordinateCleaner} downloads the layer through
 \href{https://docs.ropensci.org/rnaturalearth/}{rnaturalearth} at run time; the
-package's own layers are pinned, with scales 110 and 50 bundled and 10 cached.
+package's own layers are pinned and bundled.
 }
 
 \section{Custom gazetteer}{

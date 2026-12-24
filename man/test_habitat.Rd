@@ -43,7 +43,7 @@ the \code{genus} field, so a binomial species column works too; a \code{kingdom}
 column, when present, resolves genus names used in two kingdoms. The land
 is the layer of \code{sea}: \code{land_scale}, or \code{gazetteers$sea}.
 
-A coarse coast puts coastal records on the wrong side: at the default
+A coarse coast puts coastal records on the wrong side: at
 \code{land_scale = 110} the coastline is generalised by kilometres. The buffers
 leave records within that distance of the coast untested.
 

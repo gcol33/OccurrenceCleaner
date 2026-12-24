@@ -293,7 +293,7 @@ NULL
 #'   `land_scale = 50` here); identical flags on
 #'   the same layer. [CoordinateCleaner](https://ropensci.github.io/CoordinateCleaner/) downloads the layer through
 #'   [rnaturalearth](https://docs.ropensci.org/rnaturalearth/) at run time; the
-#'   package's own layers are pinned, with scales 110 and 50 bundled and 10 cached.
+#'   package's own layers are pinned and bundled.
 #' @section Custom gazetteer: `gazetteers = list(sea = polygons)`, an `sf` or
 #'   `sfc` object of land polygons; see [flag_occurrences()].
 #' @family tests
@@ -437,8 +437,9 @@ NULL
 #'
 #' @section Fields: `basis`.
 #' @section CoordinateCleaner: No equivalent; additions of this package.
-#'   [CoordinateCleaner](https://ropensci.github.io/CoordinateCleaner/)'s fossil tests (`cf_*()`) test fossil ages and ranges,
-#'   which this package does not.
+#'   [CoordinateCleaner](https://ropensci.github.io/CoordinateCleaner/)'s fossil tests (`cf_*()`) test fossil ages and ranges;
+#'   their counterparts here are [test_age_equal], [test_age_outlier],
+#'   [test_spatiotemporal_outlier] and [test_age_range_outlier].
 #' @family tests
 #' @seealso [flag_occurrences()], [flag_tests()]
 #' @examples
@@ -600,13 +601,18 @@ NULL
 #' over all records of its taxon is compared with the upper fence. Replicates,
 #' majority and seeding are as in [test_age_outlier].
 #'
-#' @section Fields: `lon`, `lat`, `min_age`, `max_age`, `species`.
+#' @section Fields: `lon`, `lat`, `min_age`, `max_age`, `species`. A record
+#'   with missing or invalid coordinates takes no part in the distances and is
+#'   not flagged.
 #' @section Settings: `settings = list(spatiotemporal_outlier = list(...))`
 #'   with the same options and defaults as `age_outlier`.
 #' @section CoordinateCleaner: Equivalent to `cf_outl()` at taxon level, the
 #'   `spatiotemp` test of `clean_fossils()`; identical flags when every range
 #'   has zero width, and otherwise a single run can differ record by record,
-#'   as for `age_outlier`.
+#'   as for `age_outlier`. With a latitude outside \[-90, 90\] or a longitude
+#'   outside \[-360, 360\] in the input, `cf_outl()` stops with an error, and
+#'   it computes distances from a longitude between 180 and 360; here such a
+#'   record carries the `invalid` flag only.
 #' @family tests
 #' @seealso [flag_occurrences()], [flag_tests()]
 #' @examples
@@ -718,8 +724,9 @@ NULL
 #' example an IUCN range map. The polygons come from `gazetteers = list(range =
 #' <sf>)`: an `sf` object with a species column (named like the record's
 #' species column, `species`, `binomial` or `sci_name`). Species without a
-#' polygon are not tested. With `buffers = list(range = m)`, records within
-#' `m` metres of a polygon edge count as inside.
+#' polygon are not tested. The polygons of a species may overlap; a record
+#' inside any of them is inside the range. With `buffers = list(range = m)`,
+#' records within `m` metres of a polygon edge count as inside.
 #'
 #' @section Fields: `lon`, `lat`, `species`.
 #' @section Buffer: `buffers = list(range = 0)`, in metres. The distance to an
@@ -796,7 +803,7 @@ NULL
 #' column, when present, resolves genus names used in two kingdoms. The land
 #' is the layer of `sea`: `land_scale`, or `gazetteers$sea`.
 #'
-#' A coarse coast puts coastal records on the wrong side: at the default
+#' A coarse coast puts coastal records on the wrong side: at
 #' `land_scale = 110` the coastline is generalised by kilometres. The buffers
 #' leave records within that distance of the coast untested.
 #'

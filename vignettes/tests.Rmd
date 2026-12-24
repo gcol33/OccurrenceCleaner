@@ -125,7 +125,7 @@ The scale decides the result for records near the coast. The GBIF headquarters i
 x <- data.frame(species = "a", decimalLongitude = c(12.58, 16.37, -30),
                 decimalLatitude = c(55.67, 48.21, 40))
 data.frame(x[, 2:3],
-           sea_110 = flag_occurrences(x, tests = "sea")$flag_sea,
+           sea_110 = flag_occurrences(x, tests = "sea", land_scale = 110)$flag_sea,
            sea_50 = flag_occurrences(x, tests = "sea", land_scale = 50)$flag_sea)
 ```
 
@@ -218,7 +218,7 @@ for (g in names(groups)) {
 
 `GEODETIC_DATUM_ASSUMED_WGS84` records GBIF’s assumption about the coordinate reference system. It is excluded from these groups.
 
-Rounding has its own test so it can be considered separately when choosing a cleaning rule. GBIF sets `COORDINATE_ROUNDED` when it rounds coordinates to five decimal places. To filter by the reported uncertainty in a record’s location, use `coordinateUncertaintyInMeters`.
+Rounding has its own test so it can be considered separately when choosing a cleaning rule. GBIF sets `COORDINATE_ROUNDED` when it rounds coordinates to six decimal places. To filter by the reported uncertainty in a record’s location, use `coordinateUncertaintyInMeters`.
 
 ## Basis of record and establishment means
 

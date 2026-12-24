@@ -195,7 +195,7 @@ For input stored across multiple files, the group pass runs before the record-le
 
 To limit memory use, small species groups and fossil taxa are written to hashed bucket files, large species are counted on a grid, and dataset summaries are updated as records are read. This avoids loading the entire input into memory.
 
-Records of the same species or dataset are tested together, even when spread across files. The results are saved in `group_result.rds` in the output directory, so a resumed run can skip the group pass. Splitting the example table into three files produces the same tally as processing it as a data frame:
+Records of the same species or dataset are tested together, even when spread across files. The group pass keeps its buckets and a checkpoint of its state in `.group` inside the output directory until the run finishes, so an interrupted run continues from the last checkpoint. Splitting the example table into three files produces the same tally as processing it as a data frame:
 
 ```{r stream}
 src <- file.path(tempdir(), "parts"); dir.create(src, showWarnings = FALSE)
