@@ -1,3 +1,16 @@
+# OccurrenceCleaner (development version)
+
+* Row numbers within an input file are counted as doubles in the group stage, so the grouped tests flag the right records of a file with more than 2,147,483,647 rows, such as a whole GBIF download in one text file. A group stage checkpointed by an earlier build is not resumed.
+* `tally_flags()` on streamed output sums its counts as doubles. A group of more than 2,147,483,647 records had `NA` counts. Count columns stay integers where every count fits.
+* Row and record counts in progress messages and print methods are written in full (`100,000`, not `1e+05`).
+* A `.txt.gz` file is read as tab-separated, as a `.txt` file is; the extension is matched without regard to case. A gzip file whose `.gz` extension is not lower-case stops with an error, because vectra reads it as plain text.
+* `spatiotemporal_outlier` leaves a record with invalid coordinates out of the distances and does not flag it, as the other spatial tests do. Such a record was compared at its out-of-range position.
+* `range` counts a record in the overlap of two range polygons of its species as inside the range; it was flagged as outside. The polygon index handles overlapping features, so a custom `sea`, `urban` or `country_mismatch` layer with overlapping polygons locates every point.
+* Input files that share a base name, in different directories or with different extensions, or whose names differ only in case, each get their own unit and part files (`part`, `part-1`, ...). A unit whose name starts with another unit's name and a hyphen keeps its parts.
+* `tally_flags()` keeps groups apart whose values contain a dot, and counts the tests of a rule that `tests` leaves out, so `summary()` on the result works.
+* `dataset_rounded` honours `min_unique_ds_size` above 4. The dataset tests treat an empty dataset key as missing, and the grouped tests run on a data frame without rows.
+* Help pages and articles: the land layers are described as bundled, the habitat tests no longer name 1:110 million as the default land scale, `?test_basis` points to the fossil tests, the land-scale example of "The tests in detail" compares 1:110 million with 1:50 million, GBIF's `COORDINATE_ROUNDED` is described as rounding to six decimals throughout, and "Outliers and dataset tests" describes where the group stage keeps its state.
+
 # OccurrenceCleaner 0.4.0
 
 * The dataset rounding test computes its lagged covariances in the same arithmetic as `stats::cov()` on every build of R: in long double, or in double where R was configured without long double. On such a build the two differed in the last digits.
