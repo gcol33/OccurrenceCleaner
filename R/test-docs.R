@@ -672,8 +672,9 @@ NULL
 #' @section Settings: `settings = list(dataset_ddmm = list(...))` with
 #'   `pvalue` (0.025), `diff` (1), `mat_size` (1000) and `min_span` (2).
 #' @section CoordinateCleaner: Equivalent to `cd_ddmm()`; identical flags.
-#'   Records without a dataset key are not flagged here; `cd_ddmm()` flags
-#'   them.
+#'   Records without a dataset key (missing or an empty string) belong to no
+#'   dataset and are not flagged here; `cd_ddmm()` flags records with a missing
+#'   key and treats the empty string as a dataset of its own.
 #' @family tests
 #' @seealso [flag_occurrences()], [flag_tests()]
 #' @examples
@@ -710,7 +711,8 @@ NULL
 #' @section CoordinateCleaner: Equivalent to `cd_round()`; identical flags. In
 #'   [CoordinateCleaner](https://ropensci.github.io/CoordinateCleaner/) 3.0.1 an input with several datasets of which one is
 #'   below `min_unique_ds_size` stops with an error; here that dataset is not
-#'   tested. Records without a dataset key are not flagged.
+#'   tested. Records without a dataset key (missing or an empty string) belong
+#'   to no dataset and are not flagged.
 #' @family tests
 #' @seealso [flag_occurrences()], [flag_tests()]
 #' @examples

@@ -47,8 +47,9 @@ than \code{diff} times the expected share. Datasets spanning less than
 
 \section{CoordinateCleaner}{
  Equivalent to \code{cd_ddmm()}; identical flags.
-Records without a dataset key are not flagged here; \code{cd_ddmm()} flags
-them.
+Records without a dataset key (missing or an empty string) belong to no
+dataset and are not flagged here; \code{cd_ddmm()} flags records with a missing
+key and treats the empty string as a dataset of its own.
 }
 
 \examples{

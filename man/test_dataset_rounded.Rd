@@ -57,7 +57,8 @@ memory on input with many datasets.
  Equivalent to \code{cd_round()}; identical flags. In
 \href{https://ropensci.github.io/CoordinateCleaner/}{CoordinateCleaner} 3.0.1 an input with several datasets of which one is
 below \code{min_unique_ds_size} stops with an error; here that dataset is not
-tested. Records without a dataset key are not flagged.
+tested. Records without a dataset key (missing or an empty string) belong
+to no dataset and are not flagged.
 }
 
 \examples{
