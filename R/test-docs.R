@@ -261,8 +261,10 @@ NULL
 #' @section Buffer: `buffers = list(gbif_headquarters = 1000)`, in metres.
 #' @section CoordinateCleaner: Equivalent to `cc_gbif()`; same point, 72-gon
 #'   buffer within 0.95 m of the 1 km circle. The point lies outside the
-#'   1:50 million Natural Earth coast, so it also fails `sea` at `land_scale = 50`
-#'   and `country_mismatch` with code `"DK"`, in both packages.
+#'   Natural Earth coast at 1:10 million and 1:50 million, so it also fails
+#'   `sea` at the default land scale and at `land_scale = 50`, and
+#'   `country_mismatch` with code `"DK"`; at `land_scale = 50` in both
+#'   packages.
 #' @section Custom gazetteer: `gazetteers = list(gbif_headquarters = points)`, a data frame
 #'   of longitude and latitude; see [flag_occurrences()].
 #' @family tests

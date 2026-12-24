@@ -11,7 +11,7 @@
 * Input files that share a base name, in different directories or with different extensions, or whose names differ only in case, each get their own unit and part files (`part`, `part-1`, ...). A unit whose name starts with another unit's name and a hyphen keeps its parts.
 * `tally_flags()` keeps groups apart whose values contain a dot, and counts the tests of a rule that `tests` leaves out, so `summary()` on the result works.
 * `dataset_rounded` honours `min_unique_ds_size` above 4. The dataset tests treat an empty dataset key as missing, and the grouped tests run on a data frame without rows.
-* Help pages and articles: the land layers are described as bundled, the habitat tests no longer name 1:110 million as the default land scale, `?test_basis` points to the fossil tests, the land-scale example of "The tests in detail" compares 1:110 million with 1:50 million, GBIF's `COORDINATE_ROUNDED` is described as rounding to six decimals throughout, and "Outliers and dataset tests" describes where the group stage keeps its state.
+* Help pages and articles: the land layers are described as bundled, the habitat tests no longer name 1:110 million as the default land scale, `?test_basis` points to the fossil tests, the land-scale example of "The tests in detail" compares 1:110 million with 1:50 million, GBIF's `COORDINATE_ROUNDED` is described as rounding to six decimals throughout, and "Outliers and dataset tests" describes where the group stage keeps its state. "Cleaning GBIF data" takes its counts from the run (272 flagged records, 8 negated records kept) and says that the GBIF headquarters point also fails `sea` at the default land scale, as `?test_gbif_headquarters` does.
 
 # OccurrenceCleaner 0.4.0
 

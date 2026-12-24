@@ -135,7 +135,7 @@ shown <- s[s$flagged > 0, c("test", "flagged", "pct", "only")]
 knitr::kable(shown, digits = 2, row.names = FALSE)
 ```
 
-The `(any)` row is the rule as a whole: 273 of the 2,276 records carry at least one flag. The `only` column counts the records flagged by that test alone. These are the records the rule would additionally keep if that test were dropped from it.
+The `(any)` row is the rule as a whole: `r s$flagged[s$test == "(any)"]` of the 2,276 records carry at least one flag. The `only` column counts the records flagged by that test alone. These are the records the rule would additionally keep if that test were dropped from it.
 
 Because the errors are labelled, a cross table of tests against the truth shows which test catches which kind of error, and whether any background record is flagged. Tests are in rows and the error groups in columns; the duplicates and the fuzzy taxon matches are left out, since one test each catches them:
 
@@ -152,7 +152,7 @@ tab <- t(tab[groups, ])
 knitr::kable(tab)
 ```
 
-Most error types trip more than one test. All 25 swapped records fail `country_mismatch` and carry GBIF's own `PRESUMED_SWAPPED_COORDINATE` warning (`issue_coordinate`); `r sum(f$flag_sea[f$truth == "swapped"])` also land at sea. The 15 GBIF-headquarters records are flagged by `gbif_headquarters` and `capital` (Copenhagen is within 10 km), and by `country_mismatch`, because the point lies just off the 1:50 million Natural Earth coastline of Denmark that the country test uses. The `sea` test uses the 1:10 million land. The zero coordinates fail `zero`, `equal` and `country_mismatch`.
+Most error types trip more than one test. All 25 swapped records fail `country_mismatch` and carry GBIF's own `PRESUMED_SWAPPED_COORDINATE` warning (`issue_coordinate`); `r sum(f$flag_sea[f$truth == "swapped"])` also land at sea. The 15 GBIF-headquarters records are flagged by `gbif_headquarters` and `capital` (Copenhagen is within 10 km), and by `sea` and `country_mismatch`, because the point lies just off the Natural Earth coastline of Denmark, both in the 1:10 million land of the `sea` test and in the 1:50 million countries of the country test. The zero coordinates fail `zero`, `equal` and `country_mismatch`.
 
 ```{r truth-counts, include = FALSE}
 neg_caught <- sum(rowSums(as.data.frame(f[f$truth == "negated", paste0("flag_", show)])) > 0)
@@ -276,7 +276,7 @@ shown <- t_y[, c("year_bin", "n", "flagged_capital", "removed_coordinatecleaner_
 knitr::kable(shown, col.names = c("year", "n", "flagged by capital", "removed", "share"))
 ```
 
-The rule removes 13.9 % of the records before 1900 and 3.2 % of those from 2000 on, because the capital-georeferenced herbarium sheets were simulated with years before 1950. Uncertainty bins work the same way; records without a stated uncertainty form the group `"missing"`:
+The rule removes `r 100 * t_y$share[t_y$year_bin == "<1900"]` % of the records before 1900 and `r 100 * t_y$share[t_y$year_bin == ">=2000"]` % of those from 2000 on, because the capital-georeferenced herbarium sheets were simulated with years before 1950. Uncertainty bins work the same way; records without a stated uncertainty form the group `"missing"`:
 
 ```{r unc-bins}
 t_u <- tally_flags(f, bins = list(coordinateuncertaintyinmeters = c(100, 1000)),
@@ -307,7 +307,7 @@ nrow(clean)
 table(clean$truth)
 ```
 
-The `wild` rule keeps 1,998 of the 2,000 background records and removes every injected error except the 40 duplicates, which it does not target, and 25 of the 30 whole-degree records and the 7 negated records, which no record test can see. The 20 records with a fuzzy taxon match are removed through `issue_taxon`, although their coordinates are fine.
+The `wild` rule keeps 1,998 of the 2,000 background records and removes every injected error except the 40 duplicates, which it does not target, and 25 of the 30 whole-degree records and `r sum(clean$truth == "negated")` negated records, which no record test can see. The 20 records with a fuzzy taxon match are removed through `issue_taxon`, although their coordinates are fine.
 
 ## Practical guidance
 
