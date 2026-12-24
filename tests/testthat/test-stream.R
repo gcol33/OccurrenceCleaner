@@ -241,6 +241,62 @@ test_that("input files of the same name, or with a shared name prefix, keep thei
   expect_identical(got$flags, want$flags)
 })
 
+test_that("an output directory with another numbering of its units keeps its names", {
+  skip_if_not_installed("vectra")
+  src <- tempfile("src"); dir.create(file.path(src, "a"), recursive = TRUE); dir.create(file.path(src, "b"))
+  vectra::write_vtr(make_table(40, 1), file.path(src, "a", "Part.vtr"))
+  vectra::write_vtr(make_table(30, 2), file.path(src, "b", "part.vtr"))
+  out <- tempfile("out")
+  run <- function() flag_occurrences(src, tests = c("zero", "duplicate"), out = out, verbose = FALSE)
+  res <- run()
+  flags <- vectra::collect(flagged_table(res))
+  # the second unit under the name `new`, in the files and in the records
+  rename_unit <- function(old, new) {
+    done <- readRDS(file.path(out, paste0(old, ".done")))
+    parts <- sub(paste0("part-", old, "-"), paste0("part-", new, "-"), done$parts, fixed = TRUE)
+    file.rename(file.path(out, done$parts), file.path(out, parts))
+    done$parts <- parts
+    unlink(file.path(out, paste0(old, ".done")))
+    saveRDS(done, file.path(out, paste0(new, ".done")))
+    cfg <- readRDS(file.path(out, "flags_config.rds"))
+    cfg$inputs$unit[2] <- new
+    saveRDS(cfg, file.path(out, "flags_config.rds"))
+    m <- readRDS(file.path(out, "flags_meta.rds"))
+    m$units[2] <- new
+    m$parts <- c(m$parts[1], parts)
+    saveRDS(m, file.path(out, "flags_meta.rds"))
+  }
+  old <- "part-1"
+  for (new in c("part-7", if (!ignores_case(out)) "part")) {
+    rename_unit(old, new)
+    old <- new
+    again <- run()
+    expect_identical(again$units, c("Part", new))
+    expect_identical(vectra::collect(flagged_table(again)), flags)
+    fixed <- repair_duplicates(out, src, verbose = FALSE)
+    expect_identical(fixed$units, c("Part", new))
+    expect_identical(vectra::collect(flagged_table(fixed)), flags)
+  }
+  # names that are not a numbering of the files
+  rename_unit(old, "other")
+  expect_error(run(), "input files")
+  expect_error(repair_duplicates(out, src, verbose = FALSE), "not the units")
+
+  dir <- tempfile("names"); dir.create(dir)
+  named <- function(files, recorded, ignore = FALSE) with_mocked_bindings(
+    vapply(recorded_names(Map(function(f, n) list(name = n, path = f), files, unit_names(files), USE.NAMES = FALSE),
+                          recorded, dir), `[[`, "", "name"),
+    ignores_case = function(dir) ignore)
+  # names in different case are one file where case is ignored
+  expect_identical(named(c("a/Part.vtr", "b/part.vtr"), c("Part", "part")), c("Part", "part"))
+  expect_identical(named(c("a/Part.vtr", "b/part.vtr"), c("Part", "part"), TRUE), c("Part", "part-1"))
+  expect_identical(named(c("a/x.vtr", "b/x.vtr"), c("x", "x")), c("x", "x-1"))
+  # a number belongs to files that share a name
+  expect_identical(named("x.vtr", "x-1"), "x")
+  expect_identical(named(c("x.vtr", "y.vtr"), "x"), c("x", "y"))
+  expect_length(list.files(dir), 0L)
+})
+
 test_that("a keep column that is also the id column is written once", {
   skip_if_not_installed("vectra")
   src <- tempfile(fileext = ".vtr")

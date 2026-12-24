@@ -30,6 +30,29 @@ unit_names <- function(files) {
   paste0(base, substring(numbered, nchar(base) + 1L))
 }
 
+# The units under the names recorded in `out`, where the recorded names are
+# another numbering of the same files: each is the base name of its file, with a
+# number only where files share that name. Units keep their own names when the
+# recorded ones do not fit the files or would share a marker in `out`.
+recorded_names <- function(units, recorded, out) {
+  if (length(recorded) != length(units) || any(vapply(units, function(u) is.null(u$path), TRUE))) return(units)
+  base <- tools::file_path_sans_ext(basename(vapply(units, `[[`, "", "path")))
+  shared <- tolower(base) %in% tolower(base)[duplicated(tolower(base))]
+  rest <- substring(recorded, nchar(base) + 1L)
+  fits <- startsWith(recorded, base) & (rest == "" | shared & grepl("^-[0-9]+$", rest))
+  marker <- if (ignores_case(out)) tolower(recorded) else recorded
+  if (!all(fits) || anyDuplicated(marker)) return(units)
+  Map(function(u, name) { u$name <- name; u }, units, recorded, USE.NAMES = FALSE)
+}
+
+# Whether the file system of an existing directory ignores the case of names.
+ignores_case <- function(dir) {
+  f <- tempfile("case", dir)
+  file.create(f)
+  on.exit(unlink(f))
+  file.exists(file.path(dir, toupper(basename(f))))
+}
+
 # The unit of one input file.
 path_unit <- function(f, name) {
   force(f)
@@ -80,7 +103,9 @@ flag_stream <- function(x, cfg, out, keep, part_rows, resume, verbose, workers =
   if (is.null(out) || !is.character(out) || length(out) != 1L) stop("`out` (an output directory) is required for streamed input")
   dir.create(out, showWarnings = FALSE, recursive = TRUE)
   units <- stream_units(x)
+  config <- file.path(out, "flags_config.rds")
   if (!resume) clear_output(out)
+  else if (file.exists(config)) units <- recorded_names(units, readRDS(config)$inputs$unit, out)
   # Without `tests`, the tests follow the columns of the first unit; a
   # single-run node is planned on its first chunk instead.
   if (is.null(cfg$tests) && units[[1]]$reopen)
@@ -337,7 +362,7 @@ clear_output <- function(out) {
 repair_duplicates <- function(out, x, checkpoint_secs = 300, verbose = TRUE) {
   m <- read_flagged(out)
   if (!"duplicate" %in% m$tests) stop("the flags in `out` have no duplicate test")
-  units <- stream_units(x)
+  units <- recorded_names(stream_units(x), m$units, out)
   if (!identical(vapply(units, `[[`, "", "name"), m$units))
     stop("the input files are not the units of `out`, in the same order")
   cfg <- flag_config(tests = "duplicate", columns = structure(m$columns, class = "occ_columns"),
