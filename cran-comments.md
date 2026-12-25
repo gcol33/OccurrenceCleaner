@@ -10,6 +10,9 @@ without an error:
 * Records in the overlap of two range polygons of their species were flagged as
   outside the range.
 
+It also sets R_forceSymbols(dll, TRUE), which the r-devel-linux-x86_64-fedora-clang
+check of 0.4.0 asks for in a NOTE.
+
 ## Test environments
 
 * local Windows 11, R 4.6.1: R CMD check --as-cran

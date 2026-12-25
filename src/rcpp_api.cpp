@@ -192,3 +192,10 @@ List cpp_polygon_info(SEXP index) {
                       _["n_edges"] = static_cast<double>(poly->n_edges()),
                       _["n_boundary_cells"] = static_cast<double>(poly->n_boundary_cells()));
 }
+
+// Native routines are reached through their registered symbols only, never by a
+// character name.
+// [[Rcpp::init]]
+void force_registered_symbols(DllInfo *dll) {
+    R_forceSymbols(dll, TRUE);
+}
