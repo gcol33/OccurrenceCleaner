@@ -1,16 +1,14 @@
-## Update requested by CRAN
+## Reason for this update
 
-The CRAN team asked on 2026-12-18 for a correction before 2027-01-11 (mail from
-Prof Brian Ripley, additional issue noLD), which is why this update follows
-0.3.0 (published 2026-12-17) so closely.
+0.4.1 follows 0.4.0 (published 2026-12-19) because 0.4.0 can return wrong flags
+without an error:
 
-* noLD: the failing test compares the lagged covariances of one compiled
-  function with stats::cov(). The function accumulated in long double on every
-  build of R, stats::cov() in double where R is configured with
-  --disable-long-double. The function now uses the arithmetic of the running
-  build of R, read from .Machine$sizeof.longdouble.
-* The reference in the Description field has the form authors (year) <doi:...>,
-  as asked for by Leonie Gamer when 0.3.0 was accepted.
+* Input files that share a base name in different directories, as in a
+  hive-partitioned Parquet table, overwrote each other's flags in the output.
+* A custom polygon layer in projected coordinates without an EPSG code was
+  indexed with a warning and gave wrong flags.
+* Records in the overlap of two range polygons of their species were flagged as
+  outside the range.
 
 ## Test environments
 

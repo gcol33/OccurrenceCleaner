@@ -1,4 +1,4 @@
-# OccurrenceCleaner (development version)
+# OccurrenceCleaner 0.4.1
 
 * Row numbers within an input file are counted as doubles in the group stage, so the grouped tests flag the right records of a file with more than 2,147,483,647 rows, such as a whole GBIF download in one text file. A group stage checkpointed or finished by an earlier build is not resumed.
 * `tally_flags()` on streamed output sums its counts as doubles. A group of more than 2,147,483,647 records had `NA` counts. Count columns stay integers where every count fits.
